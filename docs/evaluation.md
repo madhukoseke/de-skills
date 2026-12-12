@@ -47,4 +47,4 @@ limitations. Do not publish traces or personal data. Report independent
 benchmarks separately. Compare [dbt skills](https://github.com/dbt-labs/dbt-agent-skills),
 [Astronomer](https://github.com/astronomer/agents) and
 [Altimate](https://github.com/AltimateAI/data-engineering-skills) only on
-comparable tasks with matched tool access. No live comparison is claimed here.
+comparable tasks with matched tool access. See the [external fixture checks](external-checks.md) for narrower tests of the portable helpers.

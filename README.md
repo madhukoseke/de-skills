@@ -4,7 +4,7 @@
 
 One portable [Agent Skill](https://agentskills.io/specification) for Codex and Claude Code. It reads local SQL, dbt artifacts, pipeline logs and diffs. Ask it to diagnose a failure, review a change or implement a repair with tests.
 
-**v7.0.0-beta.1** · [Try the lab](#try-the-failure-lab) · [Install](#install) · [Coverage](docs/coverage.md) · [Contribute a case](CONTRIBUTING.md) · [Evaluation protocol](docs/evaluation.md)
+**v7.0.0-beta.1** · [Try the lab](#try-the-failure-lab) · [Install](#install) · [Coverage](docs/coverage.md) · [Contribute a case](CONTRIBUTING.md) · [Join the pilot](docs/pilot.md) · [Evaluation protocol](docs/evaluation.md)
 
 ## Try the Failure Lab
 
@@ -67,7 +67,9 @@ The Claude plugin adds `/data-engineering:incident`, `/data-engineering:review`,
 
 ## Evidence and community
 
-The [lab](lab/README.md) checks exact values, duplicate counts, replay behavior and late input. These results measure the supplied repairs. The [controlled study](docs/evaluation.md) measures whether agents can produce those repairs themselves. Cross-client results and the [practitioner pilot](docs/pilot.md) are pending.
+The [lab](lab/README.md) checks exact values, duplicate counts, replay behavior and late input. These results measure the supplied repairs. The [controlled study](docs/evaluation.md) measures whether agents can produce those repairs themselves. [See how the helpers performed on external fixtures](docs/external-checks.md).
+
+[Join the two-week pilot](docs/pilot.md) with your team. Keep a private tally of first checks, verified repairs and misleading or unsafe suggestions.
 
 [Bring a broken pipeline](.github/ISSUE_TEMPLATE/broken_pipeline.yml), [see the roadmap](ROADMAP.md) or read [the changelog](CHANGELOG.md). Contributors are credited in release notes with their consent.
 
