@@ -6,10 +6,10 @@ Follow the [checklist](docs/release-checklist.md) before tagging a prerelease.
 
 **Next 30 days.** Collect synthetic incidents, fix setup friction and add
 regression tests for the most frequent wrong-data and retry failures.
-Start the [practitioner pilot](docs/pilot.md).
+[Run the practitioner pilot](docs/pilot.md) and review the [first measurements](docs/reports/beta-1.md). Prioritize missed activations and cases where a wrong diagnosis looks plausible.
 
-**Days 31–60.** Review the pilot, run the [controlled study](docs/evaluation.md)
-on a frozen revision and publish failures and costs. Independently assess
+**Days 31–60.** Review the pilot, independently grade the [controlled study](docs/evaluation.md)
+and publish any changes to the preliminary findings. Independently assess
 overlapping tasks with [ADE-bench](https://github.com/dbt-labs/ade-bench)
 and [DE-Bench](https://github.com/astronomer/de-bench) when infrastructure and budget are available.
 

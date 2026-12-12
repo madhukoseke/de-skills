@@ -1,5 +1,7 @@
 # Measuring what the skill adds
 
+The [beta.1 report](reports/beta-1.md) separates executable results from independent review. Release approval is still pending.
+
 Use a full Git clone of the exact candidate and Python 3.12 with the lab
 requirements. All steps here are manual. Preparing workspaces and grading
 results cost no model credits. Set an explicit spend limit before live runs,

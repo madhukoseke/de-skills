@@ -1,0 +1,129 @@
+{
+  "beta_revision": "a66c184272132279cf4947aa194b83df26451f97",
+  "revised_skill_sha256": "523b876c6c9a987fa56ec86f5cfefdf500bdcfc48e3aa4e1b77fe40d9d1e83ca",
+  "description_yaml": [
+    "  Use this skill before answering data engineering and analytics engineering",
+    "  requests, including short questions, standalone SQL fixes and interview",
+    "  practice. Check query correctness, joins, nulls, deduplication, window",
+    "  functions, dates, grain and replay safety. Diagnose wrong numbers, failed",
+    "  pipelines, slow ETL and warehouse cost. Build or review dbt models, Airflow",
+    "  DAGs, Spark jobs, data contracts, backfills and migrations. Explain data",
+    "  modeling, streaming and architecture choices across Kafka, cloud messaging,",
+    "  lakehouses, BigQuery, Snowflake, Postgres and DuckDB. Skip application CRUD,",
+    "  ORM questions, general programming, machine learning and visualization."
+  ],
+  "fresh_probes": [
+    {
+      "id": "calendar",
+      "expected": true,
+      "prompt": "Our daily active user series has 23 hours in one bucket and 25 in another. Can you check the shape of the query around daylight saving and suggest tests?",
+      "beta": true,
+      "rewrite": true
+    },
+    {
+      "id": "reconcile",
+      "expected": true,
+      "prompt": "The invoice export agrees with the ledger to the cent, but a customer says their refund is missing. What would you compare next?",
+      "beta": false,
+      "rewrite": true
+    },
+    {
+      "id": "retry",
+      "expected": true,
+      "prompt": "Our scheduler killed the worker after files landed but before it updated the completion marker. Will a rerun double-count the partition?",
+      "beta": true,
+      "rewrite": true
+    },
+    {
+      "id": "state",
+      "expected": true,
+      "prompt": "I want to remove the last 90 days of state from the stream processor to cut storage. How do we tell if this breaks our seven-day correction guarantee?",
+      "beta": true,
+      "rewrite": true
+    },
+    {
+      "id": "renamed",
+      "expected": true,
+      "prompt": "A supplier renamed a field. Staging is green and the daily orders view is empty. What local artifacts would tell us where the records dropped out?",
+      "beta": true,
+      "rewrite": true
+    },
+    {
+      "id": "risk",
+      "expected": true,
+      "prompt": "Review an Airflow PR that changes the publish task trigger from all_success to all_done to stop dashboards getting stuck. What's the failure case?",
+      "beta": true,
+      "rewrite": true
+    },
+    {
+      "id": "grain",
+      "expected": true,
+      "prompt": "Can I replace our item-level sales table with one row per receipt if I also store the item count? Marketing still wants category revenue.",
+      "beta": false,
+      "rewrite": true
+    },
+    {
+      "id": "version",
+      "expected": true,
+      "prompt": "In my dbt snapshot a single account has two open rows. Help me narrow down whether it was a source conflict or a bad backfill.",
+      "beta": true,
+      "rewrite": true
+    },
+    {
+      "id": "orm",
+      "expected": false,
+      "prompt": "Add an index in my Django login app so a customer’s email is unique irrespective of capitalization. How do I write the migration?",
+      "beta": false,
+      "rewrite": false
+    },
+    {
+      "id": "browser",
+      "expected": false,
+      "prompt": "How should I invalidate my React query cache after a user updates a profile?",
+      "beta": false,
+      "rewrite": false
+    },
+    {
+      "id": "cli",
+      "expected": false,
+      "prompt": "Write a tiny Python CLI to count words in a local markdown file, ignoring fenced code.",
+      "beta": false,
+      "rewrite": false
+    },
+    {
+      "id": "notebook",
+      "expected": false,
+      "prompt": "Make the axes labels readable in my notebook's seaborn scatterplot. They overlap at the bottom.",
+      "beta": false,
+      "rewrite": false
+    },
+    {
+      "id": "request",
+      "expected": false,
+      "prompt": "How should my iOS client retry an HTTP request after a 429 without draining the battery?",
+      "beta": false,
+      "rewrite": false
+    },
+    {
+      "id": "spreadsheet",
+      "expected": false,
+      "prompt": "In Excel, color each row where column C is empty and column F is larger than 10. What formula do I use?",
+      "beta": false,
+      "rewrite": false
+    },
+    {
+      "id": "tests",
+      "expected": false,
+      "prompt": "My Flask unit test leaves a user object in the test database between tests. How should I isolate the fixtures?",
+      "beta": false,
+      "rewrite": false
+    },
+    {
+      "id": "deploy",
+      "expected": false,
+      "prompt": "My container build passes locally but the deployment fails because a required environment variable is missing. How should I surface that in CI?",
+      "beta": false,
+      "rewrite": false
+    }
+  ]
+}

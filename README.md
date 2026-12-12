@@ -52,7 +52,7 @@ For the Claude Code plugin with reviewer agents and four explicit commands, laun
 
 ## Use it on a working day
 
-Ask in plain language or invoke `$data-engineering` in Codex. In Claude Code use `/data-engineering` for the standalone skill.
+For a short SQL question, name the skill explicitly. Start with `$data-engineering` in Codex or `/data-engineering` in Claude Code for a standalone install. Plain-language requests can work, but both clients sometimes skipped the skill in [our tests](docs/reports/beta-1.md).
 
 | Task | Try this |
 | --- | --- |
@@ -67,7 +67,7 @@ The Claude plugin adds `/data-engineering:incident`, `/data-engineering:review`,
 
 ## Evidence and community
 
-The [lab](lab/README.md) checks exact values, duplicate counts, replay behavior and late input. These results measure the supplied repairs. The [controlled study](docs/evaluation.md) measures whether agents can produce those repairs themselves. [See how the helpers performed on external fixtures](docs/external-checks.md).
+The [lab](lab/README.md) checks exact values, duplicate counts, replay behavior and late input. These results measure the supplied repairs. In [216 agent repair trials](docs/reports/beta-1.md), both clients passed every SQL check with v7 installed and with no skill installed. We saw no speed advantage. Independent review and the pilot remain open. Read the [comparison protocol](docs/evaluation.md) and [external fixture checks](docs/external-checks.md).
 
 [Join the two-week pilot](docs/pilot.md) with your team. Keep a private tally of first checks, verified repairs and misleading or unsafe suggestions.
 
