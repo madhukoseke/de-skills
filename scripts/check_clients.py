@@ -58,7 +58,8 @@ def main():
         check_codex()
     if client in ("claude", "all"):
         for part in [".claude-plugin/plugin.json", "skills", "agents", "."]:
-            subprocess.run(["claude", "plugin", "validate", "--strict", part], cwd=ROOT, check=True)
+            subprocess.run(["claude", "plugin", "validate", "--strict", part], cwd=ROOT,
+                           stdin=subprocess.DEVNULL, check=True, timeout=90)
 
 
 if __name__ == "__main__":
