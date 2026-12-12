@@ -1,26 +1,30 @@
-# Data Engineering Review: {CHANGE}
+# Review: {CHANGE_OR_PR}
 
-## Disposition
-
-Approve | Comment | Request changes
+- Disposition: Approve | Approve with comments | Request changes
+- Reason: {One sentence}
 
 ## Findings
 
-| Severity | Evidence/location | Impact | Required remediation |
-|---|---|---|---|
-| Critical/High/Medium/Low | {PATH_OR_ARTIFACT} | {Consumer/system impact} | {Concrete fix} |
+| Severity | Location | What is wrong | Evidence | Impact | Fix | Confidence |
+|---|---|---|---|---|---|---|
+| P0 / P1 / P2 / P3 | {file:line} | {Problem} | {Reasoning or breaking input} | {Who or what is affected} | {Concrete change} | {High / Medium / Low} |
 
-## Review coverage
+Severity: **P0** data loss, security exposure, catastrophic production risk · **P1** incorrect results, serious reliability or scalability issues · **P2** performance, maintainability, operational weakness · **P3** readability, style, minor optimization.
 
-- Grain, keys, and source/write semantics
-- Replay, retry, partial failure, late data, and backfill
-- Contract compatibility and consumer impact
-- Tests and independent reconciliation
-- Security, privacy, retention, and secrets
-- Observability, lineage, ownership, and runbook
-- Capacity, query/runtime evidence, and cost
-- Deployment, data rollback/repair, and decommissioning
+## What's good
+
+{Brief: what the author should keep doing.}
+
+## Coverage
+
+- Grain, keys, joins, nulls, time, precision
+- Overwrites, deletes, idempotency, replay, backfills
+- Secrets, personal data, permissions
+- Retries, timeouts, error handling, partial failure
+- Performance and cost
+- Tests for the change and its edge cases
+- Logging, metrics, alerts, configuration
 
 ## Evidence and gaps
 
-{Commands run, files inspected, tests not run, assumptions, and residual risks.}
+{What was run or inspected, what wasn't (and why), assumptions, residual risk.}

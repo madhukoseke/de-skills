@@ -1,0 +1,7 @@
+order_lab:
+  target: lab
+  outputs:
+    lab:
+      type: duckdb
+      path: lab.duckdb
+      threads: 1

@@ -1,24 +1,24 @@
-# Data Product SLO: {PRODUCT}
+# Data product SLO: {DATA_PRODUCT}
 
-- Owner/on-call: {OWNER}
-- Consumers: {CONSUMERS}
-- Measurement window: {WINDOW}
-- Review cadence: {CADENCE}
+- Owner / on-call: {TEAM} · Consumers: {TEAMS} · Window: {28 days rolling} · Review: {Monthly}
 
-| SLI | Numerator | Denominator | Target | Measurement point |
+| SLI | Good events | Valid events | Target | Measured at |
 |---|---|---|---|---|
-| Freshness | {GOOD_INTERVALS} | {EXPECTED_INTERVALS} | {TARGET} | {BOUNDARY} |
+| Freshness | {Hours where the table is under 2 h behind} | {All hours} | {95%} | {Published table} |
+| Completeness | {Partitions within the volume band} | {Expected partitions} | {99%} | {After publish} |
+| Correctness | {Runs passing all blocking checks} | {All runs} | {99.5%} | {Before publish} |
 
 ## Error-budget policy
 
-{Actions for fast burn, slow burn, exhausted budget, planned exceptions, and stakeholder approval.}
+{What happens on fast burn, slow burn, and an exhausted budget: who is paged, which work pauses, which exceptions are allowed and who approves them.}
 
 ## Alert routing
 
 | Condition | Urgency | Route | First action |
 |---|---|---|---|
-| {Burn condition} | Page/Ticket | {CHANNEL} | {RUNBOOK_STEP} |
+| {Fast burn} | Page | {Channel} | {Runbook section} |
+| {Slow burn} | Ticket | {Queue} | {Runbook section} |
 
 ## Limitations and dependencies
 
-{Excluded periods, measurement blind spots, upstream/downstream dependencies, and refinement plan.}
+{Excluded periods, measurement blind spots, upstream dependencies and their SLOs, planned improvements.}

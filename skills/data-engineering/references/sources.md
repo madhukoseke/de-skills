@@ -1,0 +1,55 @@
+# Sources and verification policy
+
+## Policy
+
+Order of authority for technical claims:
+
+1. Official documentation for the version in use.
+2. Official source code, release notes, and migration guides.
+3. Specifications and standards (for example ODCS, the Apache Iceberg spec, the SQL standard).
+4. Credible engineering documentation from the vendor or project maintainers.
+5. Community discussion — useful for practical experience and edge cases; label it as such.
+
+Rules:
+
+- Config keys, defaults, limits, CLI flags, system tables, error texts, and delivery guarantees are version-sensitive. Name the version a fact applies to when it matters, and verify against live documentation when tools allow.
+- Distinguish documented behavior from community advice and from your own inference.
+- Never state prices. Describe the pricing model (bytes scanned, slot-hours, credits per hour by size, DBUs, requests) and fetch current prices when an estimate needs them.
+- When you cannot verify a fact, say "check your version's documentation" instead of asserting it.
+
+## Verified sources
+
+Each knowledge file records its own `Last verified` date; this table lists the primary sources behind it.
+
+| Area | Primary sources | Last verified |
+|---|---|---|
+| dbt artifacts | [Run results](https://docs.getdbt.com/reference/artifacts/run-results-json) · [Manifest](https://docs.getdbt.com/reference/artifacts/manifest-json) | 2026-12-12 |
+| Apache Spark (4.2 docs; 3.5.6, 4.0.0, 4.1.0 compared) | [Configuration](https://spark.apache.org/docs/latest/configuration.html) · [SQL performance tuning and AQE](https://spark.apache.org/docs/latest/sql-performance-tuning.html) · [Tuning](https://spark.apache.org/docs/latest/tuning.html) · [Web UI](https://spark.apache.org/docs/latest/web-ui.html) · [Monitoring and REST API](https://spark.apache.org/docs/latest/monitoring.html) · [SQL migration guide](https://spark.apache.org/docs/latest/sql-migration-guide.html) · source in [apache/spark](https://github.com/apache/spark): `JsonProtocol.scala`, `AQEShuffleReadExec.scala`, `OptimizeSkewedJoin.scala`, `ShuffledJoin.scala`, `EventLogFileWriters.scala`, `YarnAllocator.scala`, `ExecutorPodsLifecycleManager.scala` | 2026-10-07 |
+| SQL dialects | [BigQuery query syntax](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax) · [Redshift QUALIFY](https://docs.aws.amazon.com/redshift/latest/dg/r_QUALIFY_clause.html) · [Spark SELECT](https://spark.apache.org/docs/latest/sql-ref-syntax-qry-select.html) · [Trino SELECT](https://trino.io/docs/current/sql/select.html) and [aggregate functions](https://trino.io/docs/current/functions/aggregate.html) · [DuckDB 1.4 release](https://duckdb.org/2025/09/16/announcing-duckdb-140.html) · [PostgreSQL WITH queries](https://www.postgresql.org/docs/current/queries-with.html) | 2026-10-07 |
+| BigQuery | [Partition pruning](https://docs.cloud.google.com/bigquery/docs/querying-partitioned-tables) · [Partitioned tables](https://docs.cloud.google.com/bigquery/docs/partitioned-tables) · [Clustered tables](https://docs.cloud.google.com/bigquery/docs/clustered-tables) · [DML](https://docs.cloud.google.com/bigquery/docs/data-manipulation-language) · [Time travel](https://docs.cloud.google.com/bigquery/docs/time-travel) · [Pricing](https://cloud.google.com/bigquery/pricing) | 2026-10-07 |
+| Snowflake | [Warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview) · [CREATE WAREHOUSE](https://docs.snowflake.com/en/sql-reference/sql/create-warehouse) · [Multi-cluster warehouses](https://docs.snowflake.com/en/user-guide/warehouses-multicluster) · [Persisted results](https://docs.snowflake.com/en/user-guide/querying-persisted-results) · [QUERY_HISTORY](https://docs.snowflake.com/en/sql-reference/account-usage/query_history) · [Compute cost](https://docs.snowflake.com/en/user-guide/cost-understanding-compute) · [Time Travel](https://docs.snowflake.com/en/user-guide/data-time-travel) | 2026-10-07 |
+| Amazon Redshift | [SVV_TABLE_INFO](https://docs.aws.amazon.com/redshift/latest/dg/r_SVV_TABLE_INFO.html) · [SYS_QUERY_HISTORY](https://docs.aws.amazon.com/redshift/latest/dg/SYS_QUERY_HISTORY.html) · [Data redistribution](https://docs.aws.amazon.com/redshift/latest/dg/c_data_redistribution.html) · [Distribution styles](https://docs.aws.amazon.com/redshift/latest/dg/t_Distributing_data.html) | 2026-10-07 |
+| Databricks | [SQL warehouse types](https://docs.databricks.com/aws/en/compute/sql-warehouse/warehouse-types) · [Create a SQL warehouse](https://docs.databricks.com/aws/en/compute/sql-warehouse/create) · [system.query.history](https://docs.databricks.com/aws/en/admin/system-tables/query-history) · [system.billing.usage](https://docs.databricks.com/aws/en/admin/system-tables/billing) · [Liquid clustering](https://docs.databricks.com/aws/en/delta/clustering) · [Predictive optimization](https://docs.databricks.com/aws/en/optimizations/predictive-optimization) | 2026-10-07 |
+| Trino and Athena | [Trino general properties](https://trino.io/docs/current/admin/properties-general.html) · [Fault-tolerant execution](https://trino.io/docs/current/admin/fault-tolerant-execution.html) · [Athena pricing](https://aws.amazon.com/athena/pricing/) · [Athena quotas](https://docs.aws.amazon.com/athena/latest/ug/service-limits.html) · [Partition projection](https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html) · [Workgroup data usage controls](https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html) | 2026-10-07 |
+| PostgreSQL (18) | [Resource settings](https://www.postgresql.org/docs/current/runtime-config-resource.html) · [Planner settings](https://www.postgresql.org/docs/current/runtime-config-query.html) · [Client settings](https://www.postgresql.org/docs/current/runtime-config-client.html) · [Replication settings](https://www.postgresql.org/docs/current/runtime-config-replication.html) · [MERGE](https://www.postgresql.org/docs/current/sql-merge.html) | 2026-10-07 |
+| Apache Airflow (3.x stable) | [Upgrading to Airflow 3](https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html) · [Configuration reference](https://airflow.apache.org/docs/apache-airflow/stable/configurations-ref.html) · [Timetables](https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/timetable.html) · [Best practices](https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html) | 2026-10-07; timetable defaults for cron presets 2026-11-08 |
+| dbt | [Incremental strategies](https://docs.getdbt.com/docs/build/incremental-strategy) · [Incremental models](https://docs.getdbt.com/docs/build/incremental-models) · [Microbatch](https://docs.getdbt.com/docs/build/incremental-microbatch) · [Snapshots](https://docs.getdbt.com/docs/build/snapshots) · [Unit tests](https://docs.getdbt.com/docs/build/unit-tests) · [Model contracts](https://docs.getdbt.com/docs/mesh/govern/model-contracts) | 2026-10-07 |
+| Streaming | [Kafka 4.3 consumer](https://kafka.apache.org/43/configuration/consumer-configs/), [producer](https://kafka.apache.org/43/configuration/producer-configs/), [broker](https://kafka.apache.org/43/configuration/broker-configs/) configs and [operations](https://kafka.apache.org/43/operations/basic-kafka-operations/) · [Pub/Sub subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties) · [Pub/Sub exactly-once delivery](https://docs.cloud.google.com/pubsub/docs/exactly-once-delivery) · [Pub/Sub replay overview](https://docs.cloud.google.com/pubsub/docs/replay-overview) and [subscription message retention](https://docs.cloud.google.com/pubsub/docs/subscription-message-retention) (2026-11-08) · [Flink Kafka connector, fault tolerance](https://nightlies.apache.org/flink/flink-docs-stable/docs/connectors/datastream/kafka/#fault-tolerance) (2026-11-08) · [Dataflow streaming modes](https://docs.cloud.google.com/dataflow/docs/guides/streaming-modes) · [Kinesis quotas](https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html) · [Event Hubs scalability](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-scalability) and [quotas](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-quotas) | 2026-10-07 |
+| Table formats | [Iceberg configuration](https://iceberg.apache.org/docs/latest/configuration/) · [Iceberg Spark procedures](https://iceberg.apache.org/docs/latest/spark-procedures/) · [Delta utility commands](https://docs.delta.io/latest/delta-utility.html) · [Delta optimizations](https://docs.delta.io/latest/optimizations-oss.html) | 2026-10-07 |
+| CDC | [Debezium PostgreSQL connector](https://debezium.io/documentation/reference/stable/connectors/postgresql.html) (TOASTed values and replica identity re-checked 2026-11-08) · [Debezium MySQL connector](https://debezium.io/documentation/reference/stable/connectors/mysql.html) | 2026-10-07 |
+| Python | [datetime](https://docs.python.org/3/library/datetime.html) · [Requests advanced usage](https://requests.readthedocs.io/en/latest/user/advanced/) · [urllib3 Retry](https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html) | 2026-10-07 |
+| Cloud platforms | [S3 performance](https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html) · [S3 consistency](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) · [Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) · [Cloud Storage soft delete](https://docs.cloud.google.com/storage/docs/soft-delete) · [ADLS hierarchical namespace](https://learn.microsoft.com/en-us/azure/storage/blobs/data-lake-storage-namespace) · [Azure Functions hosting](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale) | 2026-10-07 |
+| Command safety | [AWS CLI `s3 rm`](https://docs.aws.amazon.com/cli/latest/reference/s3/rm.html) · [Hadoop core-default](https://hadoop.apache.org/docs/stable/hadoop-project-dist/hadoop-common/core-default.xml) · [Delta utility commands](https://docs.delta.io/latest/delta-utility.html) · [Iceberg Spark procedures](https://iceberg.apache.org/docs/latest/spark-procedures/) · [Kafka operations](https://kafka.apache.org/43/operations/basic-kafka-operations/) · [Snowflake Time Travel](https://docs.snowflake.com/en/user-guide/data-time-travel) · [BigQuery time travel](https://docs.cloud.google.com/bigquery/docs/time-travel) | 2026-10-07 |
+
+## Documentation roots for areas without a dedicated verification yet
+
+| Area | Documentation root |
+|---|---|
+| Apache Flink | https://nightlies.apache.org/flink/flink-docs-stable/ |
+| Apache Beam | https://beam.apache.org/documentation/ |
+| Apache Hudi | https://hudi.apache.org/docs/overview |
+| Apache Parquet | https://parquet.apache.org/docs/ |
+| Dagster | https://docs.dagster.io/ |
+| Prefect | https://docs.prefect.io/ |
+| Open Data Contract Standard | https://bitol-io.github.io/open-data-contract-standard/ |
+| OpenLineage | https://openlineage.io/docs/ |

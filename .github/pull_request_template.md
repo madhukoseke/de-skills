@@ -17,7 +17,7 @@
 
 ## Validation
 
-- [ ] `tests/run_e2e_harness.sh`
-- [ ] Generated bundles have no drift.
+- [ ] `python -m unittest discover -s tests` and `python lab/run.py all` passed.
+- [ ] I verified the affected client, dbt demo or prompts where applicable.
 - [ ] `CHANGELOG.md` is updated.
 - [ ] No production or destructive action was required for testing.

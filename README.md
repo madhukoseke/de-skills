@@ -1,115 +1,76 @@
 # Data Engineering Skill
 
-[![Version](https://img.shields.io/badge/version-6.0.0-blue)](CHANGELOG.md)
-[![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
-[![skills.sh](https://skills.sh/b/madhukoseke/de-skills)](https://skills.sh/madhukoseke/de-skills)
+**Find where the numbers went wrong. Prove the fix. Catch it next time.**
 
-`data-engineering` is one vendor-neutral agent skill for designing, building,
-reviewing, operating, and modernizing production data systems. SQL, Python, dbt,
-Spark, streaming, modeling, governance, and platform engineering are domains
-routed inside the skill—not separate skills competing for activation.
+One portable [Agent Skill](https://agentskills.io/specification) for Codex and Claude Code. It reads local SQL, dbt artifacts, pipeline logs and diffs. Ask it to diagnose a failure, review a change or implement a repair with tests.
 
-The project does not call itself “the best” on aspiration alone. Releases are
-judged against published safety, architecture, operations, evidence, trigger,
-context, and concision gates. See [Quality](#how-quality-is-proven).
+**v7.0.0-beta.1** · [Try the lab](#try-the-failure-lab) · [Install](#install) · [Coverage](docs/coverage.md) · [Contribute a case](CONTRIBUTING.md) · [Join the pilot](docs/pilot.md) · [Evaluation protocol](docs/evaluation.md)
 
-## What the skill does
+## Try the Failure Lab
 
-The six intent workflows are:
+> Airflow succeeded. Finance sees 3% fewer orders. Where did they go?
 
-| Workflow | Outcome |
+Start with Python 3.12 and [uv](https://docs.astral.sh/uv/). No account, API key or warehouse is needed. The first run downloads local dependencies.
+
+```sh
+git clone --branch v7.0.0-beta.1 https://github.com/madhukoseke/de-skills.git
+cd de-skills
+uv run --no-project --python 3.12 --with duckdb==1.5.6 lab/run.py
+```
+
+| Local check | Published orders | Missing customer segments |
+| --- | ---: | ---: |
+| Original join | 970 / 1,000 | 0 |
+| Repaired model | 1,000 / 1,000 | 30 |
+| Same interval replayed | 1,000 / 1,000 | 30 |
+| After the CRM update | 1,000 / 1,000 | 0 |
+
+An inner join dropped orders placed before the customer snapshot arrived. The fix keeps the order and leaves its segment unknown until enrichment catches up. [Inspect the synthetic Airflow log](lab/cases/missing-orders/airflow.log.txt), [read the failing model](lab/dbt/models/fct_orders.sql) or [run the dbt regression](lab/README.md).
+
+Try the other eleven cases, including a retry that duplicates payments and a revenue discrepancy invisible to row counts.
+
+```sh
+uv run --no-project --python 3.12 --with duckdb==1.5.6 lab/run.py all
+```
+
+## Install
+
+From your own data project, point the installer at the preview checkout above. This command selects the portable skill for both clients. Omit the second agent flag if you only use Codex.
+
+```sh
+npx skills add /path/to/de-skills --skill data-engineering -a codex -a claude-code
+```
+
+Choose one installation per client. For a manual project install, copy [the core directory](skills/data-engineering/) into `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. Start a new session. [Upgrading from v4 or v6](docs/migration-v7.md).
+
+For the Claude Code plugin with reviewer agents and four explicit commands, launch from this checkout with `claude --plugin-dir .` or run these commands inside Claude Code from the preview checkout.
+
+```text
+/plugin marketplace add .
+/plugin install data-engineering@data-engineering-skills
+```
+
+## Use it on a working day
+
+For a short SQL question, name the skill explicitly. Start with `$data-engineering` in Codex or `/data-engineering` in Claude Code for a standalone install. Plain-language requests can work, but both clients sometimes skipped the skill in [our tests](docs/reports/beta-1.md).
+
+| Task | Try this |
 | --- | --- |
-| `GUIDE` | A bounded explanation or recommendation |
-| `DESIGN` | An architecture, model, contract, pipeline, or platform design |
-| `BUILD` | Repository-scoped implementation or refactoring with validation |
-| `REVIEW` | Findings on code, SQL, DAGs, contracts, designs, or pull requests |
-| `OPERATE` | Diagnosis, recovery, reconciliation, or a safe backfill plan |
-| `MODERNIZE` | Migration, dual-run, cutover, and decommissioning |
+| Wrong data | “Our daily orders dropped by 3%. Trace the first discrepancy in the local models and run results. Give me the smallest query to confirm it.” |
+| Failed job | “Here are yesterday's task logs. Identify the first failure and affected partitions. Is a retry safe?” |
+| Risky PR | “Review this branch for dropped rows, duplicate keys and unsafe overwrites. Show a counterexample for each serious finding.” |
+| Repair | “Fix the model locally, add a regression test and run the same window twice. Show the before and after.” |
 
-It inspects available artifacts before asking discoverable questions, loads a
-small task-specific reference set, and reports evidence and unresolved risk.
-Production writes, deployments, destructive migrations, credential changes,
-and live backfills require explicit authorization and a verified rollback path.
+The skill starts with local evidence. It proposes fixes during diagnosis and changes files when asked. It needs separate authorization for live operations. Scripts print results locally. Your agent's normal context and data settings still apply.
 
-## Install and use
+The Claude plugin adds `/data-engineering:incident`, `/data-engineering:review`, `/data-engineering:health-check` and `/data-engineering:learn`. The same decision guides are available in the portable core.
 
-Install the `skills/data-engineering` directory with any client implementing the
-[Agent Skills specification](https://agentskills.io/specification). With the
-Skills CLI:
+## Evidence and community
 
-```bash
-npx skills add madhukoseke/de-skills --skill data-engineering
-```
+The [lab](lab/README.md) checks exact values, duplicate counts, replay behavior and late input. These results measure the supplied repairs. In [216 agent repair trials](docs/reports/beta-1.md), both clients passed every SQL check with v7 installed and with no skill installed. We saw no speed advantage. Independent review and the pilot remain open. Read the [comparison protocol](docs/evaluation.md) and [external fixture checks](docs/external-checks.md).
 
-Then ask the agent directly, for example:
+[Join the two-week pilot](docs/pilot.md) with your team. Keep a private tally of first checks, verified repairs and misleading or unsafe suggestions.
 
-```text
-Use $data-engineering to design a replayable CDC pipeline for 4 TB/day with a
-30-minute freshness SLO and regional residency constraints.
-```
+[Bring a broken pipeline](.github/ISSUE_TEMPLATE/broken_pipeline.yml), [see the roadmap](ROADMAP.md) or read [the changelog](CHANGELOG.md). Contributors are credited in release notes with their consent.
 
-Raw API consumers can build named context bundles:
-
-```bash
-python3 scripts/build_bundles.py
-python3 scripts/build_bundles.py --profile streaming --out-dir /tmp/de-bundle
-```
-
-`core` includes only the routing contract. Other profiles compose it with the
-references relevant to architecture, batch, streaming, analytics, reliability,
-governance, platform, or ML/AI workloads.
-
-## Repository architecture
-
-```text
-skills/data-engineering/
-├── SKILL.md                 # canonical behavior contract
-├── agents/openai.yaml       # thin product adapter
-├── references/              # progressively disclosed knowledge
-├── assets/                  # output templates and schemas
-└── scripts/                 # deterministic, non-production utilities
-integrations/                # dated provider notes and bundle profiles
-scripts/                     # repository build and release tooling
-tests/                       # structure, fixtures, evals, and benchmark gates
-```
-
-The skill directory is the canonical installable package. Repository docs and
-generated bundles link to it; they do not define competing copies of rules.
-
-## How quality is proven
-
-Version 6 uses benchmark v4: 48 scenarios over twelve lifecycle domains, 80
-activation prompts, deterministic artifact and forbidden-action checks, and a
-rubric for architecture, consumer fit, safety, replayability, operations,
-security, cost, migration safety, evidence, and concision.
-
-Release gates are:
-
-- zero critical data-loss, security, or unsafe-production-action failures;
-- at least 95% trigger precision and recall;
-- at least 90% deterministic scenario pass rate and 4.2/5 expert score;
-- at least ten points over the no-skill baseline;
-- median of at most three loaded references per task; and
-- at most 2× baseline output tokens for bounded tasks.
-
-Offline validation runs on pull requests. Live, identical-model comparisons
-against v5 and no-skill baselines are nightly or manual and must be published
-before a release is described as benchmark-qualified.
-
-```bash
-python3 -m pip install -r tests/requirements.txt
-tests/run_e2e_harness.sh
-```
-
-## How experts contribute
-
-Contributions need a domain owner, source evidence, a decision record for
-architectural changes, tests, and a current verification date for product-
-specific guidance. Start with [CONTRIBUTING.md](CONTRIBUTING.md). The source
-catalog and licensing boundaries are in
-[foundations-and-sources.md](skills/data-engineering/references/foundations-and-sources.md).
-
-## License
-
-Apache License 2.0. Source material is synthesized; external books and standards
-remain governed by their own licenses. See [LICENSE](LICENSE).
+[Apache-2.0](LICENSE) · [Retained MIT terms](LICENSE-MIT) · [Attribution](NOTICE) · [Report a security issue](SECURITY.md)

@@ -1,2 +1,5 @@
-jsonschema==4.23.0
-PyYAML==6.0.2
+PyYAML>=6,<7
+jsonschema>=4.21,<5
+sqlglot>=25
+duckdb==1.5.6
+zstandard>=0.22

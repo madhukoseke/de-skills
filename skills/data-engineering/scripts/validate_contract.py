@@ -1,43 +1,43 @@
 #!/usr/bin/env python3
-"""Validate an ODCS 3.1.0 contract against the bundled de-skills profile."""
+"""Validate an ODCS data contract against the official JSON Schema, plus practical checks.
+
+Structural validation uses the bundled official ODCS v3.2.0 JSON Schema
+(assets/odcs-json-schema-v3.2.0.json). On top of it, the script reports what makes a
+contract usable in practice: unresolved template placeholders (errors), and missing grain,
+keys, owner, support route, or freshness SLA (warnings).
+
+Requires PyYAML and jsonschema (see scripts/requirements.txt).
+
+Exit codes: 0 valid, 1 invalid, 2 usage or environment error.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
-import jsonschema
-import yaml
-
-
 SCRIPT_DIR = Path(__file__).resolve().parent
-DEFAULT_SCHEMA = SCRIPT_DIR.parent / "assets" / "data-contract-profile.schema.json"
-PLACEHOLDER = re.compile(r"<[^<>]+>")
+DEFAULT_SCHEMA = SCRIPT_DIR.parent / "assets" / "odcs-json-schema-v3.2.0.json"
+PLACEHOLDER = re.compile(r"<[^<>\n]+>")
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("contract", help="ODCS YAML contract to validate")
-    parser.add_argument("--schema", default=str(DEFAULT_SCHEMA), help="Validation profile schema")
-    parser.add_argument("--allow-placeholders", action="store_true")
-    parser.add_argument("--json", action="store_true", dest="json_output")
-    return parser.parse_args()
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("contract", help="ODCS YAML contract")
+    parser.add_argument("--schema", default=str(DEFAULT_SCHEMA), help="JSON Schema to validate against")
+    parser.add_argument("--allow-placeholders", action="store_true", help="Report placeholders as warnings")
+    parser.add_argument("--json", action="store_true", dest="json_output", help="Emit a JSON result")
+    return parser.parse_args(argv)
 
 
-def load_yaml(path: Path) -> Any:
-    try:
-        return yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
-        raise ValueError(f"cannot read YAML: {exc}") from exc
-
-
-def find_placeholders(value: Any, location: str = "<root>") -> list[str]:
+def find_placeholders(value: Any, location: str = "") -> list[str]:
     found: list[str] = []
     if isinstance(value, str) and PLACEHOLDER.search(value):
-        found.append(location)
+        found.append(location or "/")
     elif isinstance(value, dict):
         for key, child in value.items():
             found.extend(find_placeholders(child, f"{location}/{key}"))
@@ -47,74 +47,88 @@ def find_placeholders(value: Any, location: str = "<root>") -> list[str]:
     return found
 
 
-def semantic_checks(contract: dict) -> tuple[list[str], list[str]]:
-    errors: list[str] = []
+def practical_checks(contract: dict) -> list[str]:
     warnings: list[str] = []
-    model_names: set[str] = set()
-    for model_index, model in enumerate(contract.get("schema", [])):
+    schemas = contract.get("schema") or []
+    if not schemas:
+        warnings.append("schema: no datasets described")
+    for index, model in enumerate(schemas):
         if not isinstance(model, dict):
             continue
-        name = model.get("name")
-        if name in model_names:
-            errors.append(f"schema/{model_index}/name: duplicate model name {name!r}")
-        if isinstance(name, str):
-            model_names.add(name)
-        field_names: set[str] = set()
-        primary_keys = 0
-        for field_index, field in enumerate(model.get("properties", [])):
-            if not isinstance(field, dict):
-                continue
-            field_name = field.get("name")
-            if field_name in field_names:
-                errors.append(
-                    f"schema/{model_index}/properties/{field_index}/name: duplicate field {field_name!r}"
-                )
-            if isinstance(field_name, str):
-                field_names.add(field_name)
-            if field.get("primaryKey") is True:
-                primary_keys += 1
-        if primary_keys == 0:
-            warnings.append(
-                f"schema/{model_index}: no primaryKey field; confirm append-only or keyless semantics explicitly"
-            )
+        where = f"schema/{index} ({model.get('name', '?')})"
         if not model.get("dataGranularityDescription"):
-            warnings.append(f"schema/{model_index}: dataGranularityDescription is missing")
+            warnings.append(f"{where}: dataGranularityDescription (grain) is missing")
+        properties = [p for p in model.get("properties") or [] if isinstance(p, dict)]
+        names = [p.get("name") for p in properties]
+        duplicates = sorted({n for n in names if n and names.count(n) > 1})
+        if duplicates:
+            warnings.append(f"{where}: duplicate property names {duplicates}")
+        if properties and not any(p.get("primaryKey") for p in properties):
+            warnings.append(f"{where}: no primaryKey property; state keyless or append-only semantics explicitly")
+        unclassified = [p.get("name") for p in properties if not p.get("classification")]
+        if unclassified:
+            warnings.append(f"{where}: properties without classification: {unclassified[:10]}")
+    team = contract.get("team")
+    if not team:
+        warnings.append("team: ownership is missing")
+    elif isinstance(team, list):
+        warnings.append("team: the array form is deprecated since ODCS v3.1.0; use a team object with members")
     if not contract.get("support"):
-        warnings.append("support is missing")
-    if not contract.get("team"):
-        warnings.append("team ownership is missing")
-    if not contract.get("servicelevels"):
-        warnings.append("servicelevels are missing")
-    return errors, warnings
+        warnings.append("support: no support channel")
+    sla = [s.get("property") for s in contract.get("slaProperties") or [] if isinstance(s, dict)]
+    if not any(p in ("latency", "frequency", "timeOfAvailability") for p in sla):
+        warnings.append("slaProperties: no freshness-related SLA (latency, frequency, or timeOfAvailability)")
+    return warnings
 
 
-def main() -> int:
-    args = parse_args()
-    contract_path = Path(args.contract).resolve()
-    schema_path = Path(args.schema).resolve()
-    result = {"valid": False, "errors": [], "warnings": [], "profile": str(schema_path)}
-
+def validate(contract_path: Path, schema_path: Path, allow_placeholders: bool) -> dict:
     try:
-        contract = load_yaml(contract_path)
-        schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    except (ValueError, OSError, json.JSONDecodeError) as exc:
-        result["errors"].append(str(exc))
-    else:
-        if not isinstance(contract, dict):
-            result["errors"].append("contract root must be a YAML mapping")
-        else:
-            validator = jsonschema.Draft202012Validator(schema)
-            for error in sorted(validator.iter_errors(contract), key=lambda item: list(item.path)):
-                location = "/".join(str(part) for part in error.absolute_path) or "<root>"
-                result["errors"].append(f"{location}: {error.message}")
-            if not args.allow_placeholders:
-                for location in find_placeholders(contract):
-                    result["errors"].append(f"{location}: unresolved angle-bracket placeholder")
-            semantic_errors, warnings = semantic_checks(contract)
-            result["errors"].extend(semantic_errors)
-            result["warnings"].extend(warnings)
+        import jsonschema
+        import yaml
+    except ImportError as exc:  # pragma: no cover - environment problem
+        raise SystemExit(f"error: {exc.name} is required: pip install -r scripts/requirements.txt") from exc
 
+    result: dict = {"contract": str(contract_path), "schema": str(schema_path), "valid": False,
+                    "errors": [], "warnings": []}
+    try:
+        contract = yaml.safe_load(contract_path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        result["errors"].append(f"cannot read YAML: {exc}")
+        return result
+    try:
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        result["errors"].append(f"cannot read schema: {exc}")
+        return result
+    if not isinstance(contract, dict):
+        result["errors"].append("contract root must be a mapping")
+        return result
+
+    validator_cls = jsonschema.validators.validator_for(schema, default=jsonschema.Draft201909Validator)
+    for error in sorted(validator_cls(schema).iter_errors(contract), key=lambda e: list(e.absolute_path)):
+        location = "/" + "/".join(str(part) for part in error.absolute_path)
+        result["errors"].append(f"{location}: {error.message[:300]}")
+
+    placeholders = find_placeholders(contract)
+    if placeholders:
+        message = f"unresolved placeholders at {placeholders[:10]}" + (" …" if len(placeholders) > 10 else "")
+        (result["warnings"] if allow_placeholders else result["errors"]).append(message)
+
+    result["warnings"].extend(practical_checks(contract))
+    api_version = contract.get("apiVersion")
+    if api_version and api_version != "v3.2.0" and schema_path == DEFAULT_SCHEMA:
+        result["warnings"].append(f"contract declares {api_version}; validated against the bundled v3.2.0 schema")
     result["valid"] = not result["errors"]
+    return result
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    contract_path, schema_path = Path(args.contract).resolve(), Path(args.schema).resolve()
+    if not contract_path.is_file():
+        print(f"error: {contract_path} not found", file=sys.stderr)
+        return 2
+    result = validate(contract_path, schema_path, args.allow_placeholders)
     if args.json_output:
         print(json.dumps(result, indent=2))
     else:
@@ -123,9 +137,8 @@ def main() -> int:
             print(f"ERROR: {error}")
         for warning in result["warnings"]:
             print(f"WARN: {warning}")
-        print("Profile validation is non-normative; the ODCS 3.1.0 specification takes precedence.")
     return 0 if result["valid"] else 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

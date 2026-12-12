@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "data-engineering-skills",
+  "description": "A staff-level data engineering companion for Claude Code.",
+  "owner": {
+    "name": "madhukoseke"
+  },
+  "plugins": [
+    {
+      "name": "data-engineering",
+      "description": "Investigates data pipeline failures from evidence, ships the smallest safe fix, validates it, and teaches the principle across Spark, SQL, dbt, orchestration, streaming, warehouses, lakehouses, data quality, cost, and design.",
+      "source": "./",
+      "category": "database"
+    }
+  ]
+}
