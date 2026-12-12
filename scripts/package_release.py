@@ -1,67 +1,46 @@
 #!/usr/bin/env python3
-"""Create a reproducible v6 skill release archive and checksum metadata."""
-
-from __future__ import annotations
-
-import argparse
-import gzip
-import hashlib
-import json
-import re
-import tarfile
+"""Build a deterministic standalone Agent Skill archive with licensing notices."""
+from hashlib import sha256
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+import json
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL_DIR = ROOT / "skills" / "data-engineering"
-DEFAULT_OUT = ROOT / "release-artifacts"
+SKILL = ROOT / "skills/data-engineering"
 
 
-def sha256(path: Path) -> str:
-    value = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(65536), b""):
-            value.update(chunk)
-    return value.hexdigest()
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--version", default=ROOT.joinpath("VERSION").read_text().strip())
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
-    args = parser.parse_args()
-    if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?", args.version):
-        parser.error("--version must be semantic version syntax")
-    required = [SKILL_DIR / "SKILL.md", SKILL_DIR / "agents", SKILL_DIR / "references", SKILL_DIR / "assets", SKILL_DIR / "scripts", ROOT / "integrations", ROOT / "dist" / "bundles", ROOT / "VERSION", ROOT / "LICENSE", ROOT / "README.md", ROOT / "docs" / "migration-v6.md"]
-    missing = [str(path.relative_to(ROOT)) for path in required if not path.exists()]
-    if missing:
-        raise SystemExit(f"missing release inputs: {', '.join(missing)}; run scripts/build_bundles.py")
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    archive = args.out_dir / f"data-engineering-{args.version}.tar.gz"
-    with archive.open("wb") as raw_archive:
-        with gzip.GzipFile(filename="", mode="wb", fileobj=raw_archive, mtime=0) as compressed:
-            with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as tar:
-                for path in required:
-                    tar.add(path, arcname=path.relative_to(ROOT), filter=_normalized)
-    metadata = {
-        "skill": "data-engineering",
-        "version": args.version,
-        "archive": archive.name,
-        "sha256": sha256(archive),
-        "canonical_path": "skills/data-engineering",
-        "included_paths": [str(path.relative_to(ROOT)) for path in required],
-    }
-    metadata_path = args.out_dir / f"data-engineering-{args.version}.json"
-    metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(metadata, indent=2))
-    return 0
-
-
-def _normalized(info: tarfile.TarInfo) -> tarfile.TarInfo:
-    info.uid = info.gid = 0
-    info.uname = info.gname = ""
-    info.mtime = 0
-    return info
+def main():
+    version = (ROOT / "VERSION").read_text().strip()
+    front = yaml.safe_load((SKILL / "SKILL.md").read_text().split("---", 2)[1])
+    plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+    if version != front["metadata"]["version"] or version != plugin["version"]:
+        raise SystemExit("Inconsistent release versions")
+    out = ROOT / "release-artifacts"
+    out.mkdir(exist_ok=True)
+    output = out / f"data-engineering-{version}.zip"
+    files = {f.name: f for f in (ROOT / "LICENSE", ROOT / "LICENSE-MIT", ROOT / "NOTICE")}
+    for file in SKILL.rglob("*"):
+        path = file.relative_to(SKILL)
+        if file.is_symlink():
+            raise SystemExit(f"Unexpected symlink: {path}")
+        if file.is_file() and not any(p.startswith(".") or p == "__pycache__" for p in path.parts):
+            if file.suffix not in {".yaml", ".json", ".md", ".py", ".txt"}:
+                raise SystemExit(f"Unexpected file: {path}")
+            files[str(path)] = file
+    with ZipFile(output, "w") as bundle:
+        for name, file in sorted(files.items()):
+            entry = ZipInfo("data-engineering/" + name)
+            entry.external_attr = (0o100755 if file.suffix == ".py" else 0o100644) << 16
+            bundle.writestr(entry, file.read_bytes(), compress_type=ZIP_DEFLATED)
+    with ZipFile(output) as bundle:
+        if bundle.testzip() or bundle.read("data-engineering/SKILL.md") != (SKILL / "SKILL.md").read_bytes():
+            raise SystemExit("Failed archive verification")
+    digest = sha256(output.read_bytes()).hexdigest()
+    output.with_suffix(".zip.sha256").write_text(f"{digest}  {output.name}\n")
+    print(output, digest)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

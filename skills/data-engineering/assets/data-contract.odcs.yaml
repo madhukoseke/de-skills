@@ -1,97 +1,99 @@
-# Open Data Contract Standard (ODCS) v3.1.0 profile.
-# Replace every angle-bracket placeholder before validation.
-apiVersion: v3.1.0
+# Open Data Contract Standard (ODCS) v3.2.0 template.
+# Replace every <angle-bracket> placeholder, then run:
+#   python3 scripts/validate_contract.py <this-file>
+# Structure follows the official ODCS v3.2.0 examples; see assets/ODCS-NOTICE.txt.
+apiVersion: v3.2.0
 kind: DataContract
 id: <stable-contract-id>
 name: <dataset-name>
 version: 1.0.0
 status: draft
 domain: <business-domain>
+dataProduct: <data-product-name>
+
 description:
-  purpose: <consumer-visible-purpose>
+  purpose: <what-consumers-use-this-data-for>
   limitations: <known-limitations-and-prohibited-uses>
   usage: <supported-consumer-uses>
+
 tags:
   - <classification-or-domain-tag>
-authoritativeDefinitions:
-  - type: canonicalUrl
-    url: <canonical-contract-url>
-    description: Canonical location for the latest contract version.
 
 schema:
-  - name: <dataset-or-event-name>
+  - name: <table-or-event-name>
+    physicalName: <physical-table-name>
     physicalType: table
-    logicalType: object
-    description: <grain-in-one-sentence>
-    dataGranularityDescription: <one-row-or-event-represents>
+    businessName: <human-readable-name>
+    description: <what-this-dataset-contains>
+    dataGranularityDescription: <one-row-represents-what>
     properties:
-      - name: <business-key>
+      - name: <business_key>
         logicalType: string
         physicalType: <platform-type>
         required: true
         primaryKey: true
+        primaryKeyPosition: 1
         unique: true
         description: <stable-business-key-definition>
         classification: internal
         quality:
-          - name: business-key-completeness
-            metric: nullValues
+          - metric: nullValues
             mustBe: 0
-            unit: rows
             dimension: completeness
             severity: error
-            businessImpact: <consumer-impact>
+            description: The business key is never null.
       - name: event_time
         logicalType: timestamp
         physicalType: <platform-type>
         required: true
-        description: Time the business event occurred, in UTC.
-        logicalTypeOptions:
-          format: yyyy-MM-ddTHH:mm:ssZ
-          timezone: true
-          defaultTimezone: UTC
-
-support:
-  - channel: <support-channel-or-address>
-    tool: <email-slack-teams-or-portal>
-    scope: issues
-    description: Primary support route for producers and consumers.
+        description: When the business event occurred, in UTC.
+        classification: internal
+      - name: <amount_column>
+        logicalType: number
+        physicalType: <decimal-type-with-scale>
+        required: true
+        description: <meaning-including-currency-and-sign-conventions>
+        classification: confidential
+    quality:
+      - metric: rowCount
+        mustBeGreaterThan: 0
+        dimension: completeness
+        severity: error
+        description: Each published partition contains rows.
 
 team:
-  - username: <owner-team-or-handle>
-    role: owner
-    description: Accountable for contract, SLO, changes, and support.
+  name: <owning-team>
+  description: Accountable for the contract, its SLAs, changes, and support.
+  members:
+    - username: <owner-handle>
+      role: Owner
+
+support:
+  - channel: <support-channel>
+    tool: <slack-email-teams-or-portal>
+    scope: issues
 
 roles:
-  - role: consumer
-    description: May use data only for the purposes declared above.
+  - role: <consumer-role-name>
     access: read
 
-servicelevels:
-  - property: freshness
-    value: <target-duration-or-deadline>
-    unit: <minutes-hours-or-timestamp>
-    element: <publication-boundary>
-  - property: availability
-    value: <target-percent>
-    unit: percent
-    element: <publication-boundary>
+slaProperties:
+  - property: latency
+    value: <max-delay>
+    unit: <h-or-d>
+    element: <table>.event_time
+  - property: frequency
+    value: 1
+    unit: d
+    element: <table>.event_time
   - property: retention
-    value: <retention-days>
-    unit: days
-    element: <dataset-name>
+    value: <retention>
+    unit: <d-or-y>
+    element: <table>.event_time
 
-servers:
-  - server: production
-    type: <warehouse-object-storage-kafka-api-or-other>
-    environment: production
-    format: <table-parquet-avro-json-or-other>
-    location: <non-secret-logical-location>
+authoritativeDefinitions:
+  - type: canonical
+    url: <canonical-contract-url>
+    description: Canonical location of the latest contract version.
 
-customProperties:
-  - property: changePolicy
-    value: <compatibility-deprecation-and-notice-policy>
-  - property: securityClassification
-    value: <public-internal-confidential-or-restricted>
-  - property: deletionPolicy
-    value: <propagation-and-verification-policy>
+contractCreatedTs: "<YYYY-MM-DDTHH:MM:SS+00:00>"
