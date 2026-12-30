@@ -1,7 +1,7 @@
 # Upgrade to v7
 
 1. Check project and personal skill directories. Keep a backup outside discovery paths of any customized `data-engineering-best-practices` (v4/v5) or `data-engineering` (v6). Disable the older copy in the client before enabling the replacement.
-2. Follow [Install](../README.md#install). Choose one core per client. The Claude plugin already includes the core. Restart the agent and check the skills list.
+2. Follow [Install](../README.md#other-ways-to-install). Choose one core per client. The Claude plugin already includes the core. Restart the agent and check the skills list.
 3. Try a read-only review on a local example. To revert, disable the preview and restore the previous directory.
 
 The portable name stays `data-engineering`. DESIGN, BUILD and REVIEW remain.

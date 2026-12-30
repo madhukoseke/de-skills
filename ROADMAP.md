@@ -1,8 +1,10 @@
 # Roadmap
 
-**Preview.** The v7 branch brings together the portable skill, optional Claude
-plugin, local diagnosis tools, fourteen SQL failure cases and the dbt walkthrough.
-Follow the [checklist](docs/release-checklist.md) before tagging a prerelease.
+**Now: v7 beta.** The portable skill, optional Claude plugin, local diagnosis
+tools, fourteen SQL failure cases and the dbt walkthrough are ready to try.
+beta.2 fixes the [unsafe `MERGE` example](CHANGELOG.md) and rewrites the
+description so clients load the skill more often. Follow the
+[checklist](docs/release-checklist.md) before tagging a prerelease.
 
 **Next 30 days.** Collect synthetic incidents, fix setup friction and add
 regression tests for the most frequent wrong-data and retry failures.

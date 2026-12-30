@@ -2,7 +2,7 @@
 
 The plugin and its core skill share one version number and follow semantic versioning.
 
-## Unreleased
+## 7.0.0-beta.2 — 2026-12-30
 
 ### Fixed
 
@@ -16,6 +16,14 @@ The plugin and its core skill share one version number and follow semantic versi
 - Tests that parse every SQL and Python example in the skill and run the patterns in the SQL reference.
 - dbt v2 guidance: which version you have, adapter support, and what changes when moving from v1.
 - Redshift `TRY_CAST` support and the limits of its `MERGE`.
+- `evals/activation.py`, which measures whether a fresh Claude Code or Codex session opens the skill, and 40 held-out prompts to score it on.
+
+### Changed
+
+- The skill description now tells the client to load it before answering, names the requests it used to miss, and lists nearby work it should skip.
+- The dbt demo shows progress and allows for a slow first start. It used to stop with an error after 120 seconds.
+- The README starts with one install command and one table of results, including where the skill showed no benefit.
+- The pilot uses this version.
 
 ## 7.0.0-beta.1 — 2026-12-12
 

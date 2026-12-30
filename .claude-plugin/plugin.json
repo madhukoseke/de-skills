@@ -1,6 +1,6 @@
 {
   "name": "data-engineering",
-  "version": "7.0.0-beta.1",
+  "version": "7.0.0-beta.2",
   "description": "Staff-level data engineering companion: investigates pipeline failures from evidence, ships the smallest safe fix, validates it, and teaches the principle across Spark, SQL, dbt, orchestration, streaming, warehouses, lakehouses, data quality, cost, and design.",
   "author": {
     "name": "madhukoseke"

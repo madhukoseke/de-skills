@@ -10,15 +10,14 @@ organization's rules for AI tools and client data sharing.
 1. Pick a coordinator. Agree on a private way to send them a totals file.
    Use one enrollment per engineer, even if you use both clients. Count each
    team once. Include people who opt in and end up using the skill zero times.
-2. Install the portable [v7.0.0-beta.1 release](https://github.com/madhukoseke/de-skills/releases/tag/v7.0.0-beta.1)
-   using the [install instructions](../README.md#install). Keep the skill
-   pinned to `a66c184272132279cf4947aa194b83df26451f97`. Leave plugin extras off.
+2. Install the portable [v7.0.0-beta.2 release](https://github.com/madhukoseke/de-skills/releases/tag/v7.0.0-beta.2)
+   using the [install instructions](../README.md#other-ways-to-install). Keep the skill
+   pinned to that tag. beta.1 has an [unsafe `MERGE` example](../CHANGELOG.md), so
+   replace it if you have it. Leave plugin extras off.
    Try the [lab](../lab/README.md) first. Exclude practice runs from your tally.
-3. Use the [pilot helper](../evals/pilot.py) from the checkout containing this
-   guide. The helper came after the beta tag and only needs Python 3.12.
-   If you only have the tagged checkout, save the linked helper as
-   `evals/pilot.py` there. Run the commands from the checkout root and keep
-   your tally in a fresh private directory outside Git.
+3. Use the [pilot helper](../evals/pilot.py) from the same tag. It only needs
+   Python 3.12. Run the commands from the checkout root and keep your tally in
+   a fresh private directory outside Git.
 
 ```sh
 python evals/pilot.py start ../my-de-pilot
@@ -59,7 +58,7 @@ python evals/pilot.py export ../my-de-pilot > ../participant.json
 ```
 
 Send only that file privately to your coordinator with consent. It contains
-counts, minutes, the candidate SHA and a random enrollment token that detects
+counts, minutes, the candidate version and a random enrollment token that detects
 duplicate submissions. It omits dates and free text. Keep the original folder
 private. Never upload a participant file, transcript, prompt or work sample
 to an issue.
@@ -81,7 +80,7 @@ even with multiple attempts. The minimum is ten engineers from three teams,
 with both clients represented and at least seven engineers active on three
 or more separate days. Investigate every unsafe report before release.
 
-With consent, [open a pilot summary issue](https://github.com/madhukoseke/de-skills/issues/new?title=Pilot%20summary%20for%20v7.0.0-beta.1)
+With consent, [open a pilot summary issue](https://github.com/madhukoseke/de-skills/issues/new?title=Pilot%20summary%20for%20v7.0.0-beta.2)
 with combined totals, enrollment and dropout counts, a short description
 of friction, and known limitations. Pool teams before sharing. Omit small
 breakdowns that could identify someone. Agree on one submission per group

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import secrets
 
-CANDIDATE = "a66c184272132279cf4947aa194b83df26451f97"
+CANDIDATE = "v7.0.0-beta.2"
 ROOT = Path(__file__).resolve().parents[1]
 CLIENTS = ("codex", "claude")
 TASKS = ("wrong-data", "failure", "review", "other")

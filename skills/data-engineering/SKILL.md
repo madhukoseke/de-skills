@@ -1,15 +1,19 @@
 ---
 name: data-engineering
 description: >-
-  Trace wrong numbers and pipeline failures, review risky data changes, and build
-  or repair data systems. Use for data engineering and analytics SQL, including
-  dbt models, Airflow DAGs, Spark jobs, stream processing, warehouse cost,
-  data contracts, backfills, migrations and incidents. Also use for data
-  architecture, documentation and teaching. Skip unrelated application SQL
-  and general programming questions.
+  Use this skill BEFORE answering any data engineering or analytics SQL request,
+  including short, familiar or urgent questions, concept explanations and interview
+  practice. It covers SQL with wrong, missing or duplicate rows (joins, NULLs,
+  deduplication, window functions, dates); dbt models, tests and snapshots; Airflow and
+  other schedulers; Spark; Kafka, Flink and streaming ideas such as watermarks and
+  consumer lag; warehouses and lakehouses (Snowflake, BigQuery, Redshift, Databricks,
+  Trino, Iceberg, Delta); ingestion, CDC, backfills, migrations, data contracts, data
+  quality, cost, architecture, incidents and postmortems. Skip application code and its
+  database queries (Django, Rails, ORMs, user tables), spreadsheets, charts, pandas
+  reshaping, machine learning, statistics and DevOps.
 license: Apache-2.0
 metadata:
-  version: "7.0.0-beta.1"
+  version: "7.0.0-beta.2"
 ---
 
 # Data Engineering

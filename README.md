@@ -2,18 +2,24 @@
 
 **Find where the numbers went wrong. Prove the fix. Catch it next time.**
 
-One portable [Agent Skill](https://agentskills.io/specification) for Codex and Claude Code. It reads local SQL, dbt artifacts, pipeline logs and diffs. Ask it to diagnose a failure, review a change or implement a repair with tests.
+A free, open source [Agent Skill](https://agentskills.io/specification) for Claude Code and Codex. It reads your local SQL, dbt artifacts, pipeline logs and diffs, then finds a failure, reviews a change, or makes a repair with tests.
 
-**v7.0.0-beta.1** · [Try the lab](#try-the-failure-lab) · [Install](#install) · [Coverage](docs/coverage.md) · [Contribute a case](CONTRIBUTING.md) · [Join the pilot](docs/pilot.md) · [Evaluation protocol](docs/evaluation.md)
+```sh
+npx skills add madhukoseke/de-skills --skill data-engineering
+```
+
+Start a new session and ask: “Our daily orders dropped by 3%. Trace the first discrepancy in the local models.”
+
+**v7.0.0-beta.2** · [Try the lab](#try-the-failure-lab) · [What we measured](#what-we-measured) · [Other installs](#other-ways-to-install) · [Coverage](docs/coverage.md) · [Contribute a case](CONTRIBUTING.md)
 
 ## Try the Failure Lab
 
 > Airflow succeeded. Finance sees 3% fewer orders. Where did they go?
 
-Start with Python 3.12 and [uv](https://docs.astral.sh/uv/). No account, API key or warehouse is needed. The first run downloads local dependencies.
+You need Python 3.12 and [uv](https://docs.astral.sh/uv/). No account, API key or warehouse. The first run downloads DuckDB.
 
 ```sh
-git clone --branch v7.0.0-beta.1 https://github.com/madhukoseke/de-skills.git
+git clone https://github.com/madhukoseke/de-skills.git
 cd de-skills
 uv run --no-project --python 3.12 --with duckdb==1.5.6 lab/run.py
 ```
@@ -27,32 +33,39 @@ uv run --no-project --python 3.12 --with duckdb==1.5.6 lab/run.py
 
 An inner join dropped orders placed before the customer snapshot arrived. The fix keeps the order and leaves its segment unknown until enrichment catches up. [Inspect the synthetic Airflow log](lab/cases/missing-orders/airflow.log.txt), [read the failing model](lab/dbt/models/fct_orders.sql) or [run the dbt regression](lab/README.md).
 
-Try the other eleven cases, including a retry that duplicates payments and a revenue discrepancy invisible to row counts.
+Add `all` to the last command to try the other thirteen cases, including a retry that duplicates payments and an old delete that removes a newer row.
 
-```sh
-uv run --no-project --python 3.12 --with duckdb==1.5.6 lab/run.py all
-```
+## What we measured
 
-## Install
+This is a beta. It has not yet shown that it repairs SQL better than the same model without it.
 
-From your own data project, point the installer at the preview checkout above. This command selects the portable skill for both clients. Omit the second agent flag if you only use Codex.
+| Question | With the skill | Without it |
+| --- | --- | --- |
+| Do the answers hold up? 34 scenarios, scored by a model | 0.98 | 0.88 |
+| Does the repaired SQL pass? 72 trials on 12 lab cases | 72 of 72 | 72 of 72 |
+| How long did those repairs take? | 4% longer in Claude Code, 11% longer in Codex | — |
+| Does it load by itself on a relevant request? | 58% in Claude Code, 74% in Codex | — |
 
-```sh
-npx skills add /path/to/de-skills --skill data-engineering -a codex -a claude-code
-```
+- The 34 scenarios ran on a version from before the beta, and Sonnet 5.5 both answered and scored them. The largest gains were in documents, incidents and teaching. [Full results](evals/README.md#results-so-far).
+- The repair and loading figures are for beta.1. Claude Code never opened the skill during its 36 repairs, so its half of that row compares the model with itself. [Full report](docs/reports/beta-1.md).
+- Nobody outside the project has completed the [two-week pilot](docs/pilot.md) yet.
 
-Choose one installation per client. For a manual project install, copy [the core directory](skills/data-engineering/) into `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. Start a new session. [Upgrading from v4 or v6](docs/migration-v7.md).
+## Other ways to install
 
-For the Claude Code plugin with reviewer agents and four explicit commands, launch from this checkout with `claude --plugin-dir .` or run these commands inside Claude Code from the preview checkout.
+The command above asks which clients to install for. To choose them up front, add `-a claude-code`, `-a codex` or both. To install by hand, copy [the core directory](skills/data-engineering/) into `.claude/skills/` for Claude Code or `.agents/skills/` for Codex. Install one copy per client.
+
+For the Claude Code plugin, which adds reviewer agents and four explicit commands, run these inside Claude Code.
 
 ```text
-/plugin marketplace add .
+/plugin marketplace add madhukoseke/de-skills
 /plugin install data-engineering@data-engineering-skills
 ```
 
+[Upgrading from v4 or v6](docs/migration-v7.md)
+
 ## Use it on a working day
 
-For a short SQL question, name the skill explicitly. Start with `$data-engineering` in Codex or `/data-engineering` in Claude Code for a standalone install. Plain-language requests can work, but both clients sometimes skipped the skill in [our tests](docs/reports/beta-1.md).
+If the skill does not load by itself, name it. Start with `$data-engineering` in Codex or `/data-engineering` in Claude Code for a standalone install.
 
 | Task | Try this |
 | --- | --- |
@@ -65,9 +78,7 @@ The skill starts with local evidence. It proposes fixes during diagnosis and cha
 
 The Claude plugin adds `/data-engineering:incident`, `/data-engineering:review`, `/data-engineering:health-check` and `/data-engineering:learn`. The same decision guides are available in the portable core.
 
-## Evidence and community
-
-The [lab](lab/README.md) checks exact values, duplicate counts, replay behavior and late input. These results measure the supplied repairs. In [216 agent repair trials](docs/reports/beta-1.md), both clients passed every SQL check with v7 installed and with no skill installed. We saw no speed advantage. Independent review and the pilot remain open. Read the [comparison protocol](docs/evaluation.md) and [external fixture checks](docs/external-checks.md).
+## Take part
 
 [Join the two-week pilot](docs/pilot.md) with your team. Keep a private tally of first checks, verified repairs and misleading or unsafe suggestions.
 
