@@ -1,6 +1,6 @@
 # SQL — correctness, patterns, and optimization on any engine
 
-Last verified: 2026-10-07 — SQL semantics; dialect notes checked against BigQuery, Snowflake, Amazon Redshift, Apache Spark 4.2 SQL, Trino 483, PostgreSQL, and DuckDB 1.4 documentation. Engine-specific tuning, plans, and cost live in `warehouses/<engine>.md`.
+Last verified: 2026-10-07 — SQL semantics; dialect notes checked against BigQuery, Snowflake, Amazon Redshift, Apache Spark 4.2 SQL, Trino 483, PostgreSQL, and DuckDB 1.4 documentation; Redshift `MERGE` and `TRY_CAST` checked 2026-12-29. Engine-specific tuning, plans, and cost live in `warehouses/<engine>.md`.
 
 ## Contents
 
@@ -126,7 +126,7 @@ WHERE NOT EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.order_id);
 
 **Cause.** Stricter ANSI semantics (Spark 4.0 enabled ANSI mode by default): invalid casts, overflow, and division by zero raise errors where they used to return NULL.
 
-**Fix.** Make intent explicit: `NULLIF` for division, and lenient casts where bad input is expected (`SAFE_CAST` in BigQuery; `TRY_CAST` in Snowflake, which accepts only string input; `try_cast` in Spark and Trino). Quarantine the rows that fail instead of hiding them.
+**Fix.** Make intent explicit: `NULLIF` for division, and lenient casts where bad input is expected (`SAFE_CAST` in BigQuery; `TRY_CAST` in Snowflake, which accepts only string input, and in Redshift, which still raises an error for type pairs it doesn't support; `try_cast` in Spark and Trino). Quarantine the rows that fail instead of hiding them.
 
 ## 4. Patterns that are correct by construction
 
@@ -191,25 +191,29 @@ SELECT user_id, event_ts,
 FROM flagged;
 ```
 
-**Incremental upsert with a correction window:**
+**Incremental upsert with a correction window** — the newest source version of each key wins, including over a stored or deleted row:
 
 ```sql
 MERGE INTO analytics.orders AS t
 USING (
-  SELECT *
+  SELECT order_id, status, amount, change_seq, _op = 'D' AS is_deleted
   FROM staging.order_changes
   WHERE _loaded_at >= :last_watermark - INTERVAL '2' DAY   -- re-read late arrivals
-  QUALIFY ROW_NUMBER() OVER (
-    PARTITION BY order_id ORDER BY updated_at DESC, _change_seq DESC) = 1
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY change_seq DESC) = 1
 ) AS s
 ON t.order_id = s.order_id
-WHEN MATCHED AND s._op = 'D' THEN DELETE
-WHEN MATCHED AND s.updated_at >= t.updated_at THEN
-  UPDATE SET status = s.status, amount = s.amount, updated_at = s.updated_at
-WHEN NOT MATCHED AND s._op <> 'D' THEN
-  INSERT (order_id, status, amount, updated_at)
-  VALUES (s.order_id, s.status, s.amount, s.updated_at);
+WHEN MATCHED AND s.change_seq > t.change_seq THEN          -- one check covers updates and deletes
+  UPDATE SET status = s.status, amount = s.amount,
+             change_seq = s.change_seq, is_deleted = s.is_deleted
+WHEN NOT MATCHED THEN                                      -- a delete that arrives first is stored too
+  INSERT (order_id, status, amount, change_seq, is_deleted)
+  VALUES (s.order_id, s.status, s.amount, s.change_seq, s.is_deleted);
 ```
+
+- **Why deleted keys stay, as tombstones.** `WHEN MATCHED … THEN DELETE` fails twice when changes arrive late: with no version check, an old delete removes a newer row; and once a row is gone nothing records its version, so an older update inserts it again.
+- **Tradeoff.** Readers must filter `is_deleted = FALSE`, usually through a view. Purge a tombstone only after its older changes can no longer arrive, counting replays and backfills. When a delete must also erase personal data, clear the other columns and keep the key, version, and flag.
+- **`change_seq`** is the source's own order: a log position or row version. With only `updated_at`, use that, knowing that changes sharing a timestamp have no reliable order. Fill it on existing rows first, because a comparison with NULL never updates.
+- **Redshift** accepts no `AND` condition and no subquery in `MERGE`: stage the winning rows in a table, delete from it those that don't beat the target, then merge.
 
 Rerunning it with the same input leaves the table unchanged — that is the idempotency test.
 
@@ -265,13 +269,13 @@ SELECT * FROM tree;
 | Behavior | BigQuery | Snowflake | Redshift | Spark / Databricks | Trino / Athena | PostgreSQL | DuckDB |
 |---|---|---|---|---|---|---|---|
 | `QUALIFY` | Yes | Yes | Yes | Yes (Spark 4.2 docs) | No | No | Yes |
-| `MERGE` | Yes | Yes | Yes | Yes, on Delta or Iceberg tables | Yes, for connectors that support it | 15+ | 1.4+ |
+| `MERGE` | Yes | Yes | Yes, without `AND` conditions | Yes, on Delta or Iceberg tables | Yes, for connectors that support it | 15+ | 1.4+ |
 | `7 / 2` on integers | 3.5 (FLOAT64); `DIV()` for integers | 3.5 | 3 (truncates) | 3.5; `div` for integers | 3 | 3 | 3.5; `//` for integers |
 | Null-safe equality | `IS NOT DISTINCT FROM` | `IS NOT DISTINCT FROM`, `EQUAL_NULL` | Documented as unsupported; use `COALESCE` or `CASE` | `<=>`, `IS NOT DISTINCT FROM` | `IS NOT DISTINCT FROM` | `IS NOT DISTINCT FROM` | `IS NOT DISTINCT FROM` |
 | Conditional count | `COUNTIF(c)` | `COUNT_IF(c)` | `SUM(CASE WHEN c THEN 1 ELSE 0 END)` | `count_if(c)`, `FILTER (WHERE c)` | `count_if(c)`, `FILTER (WHERE c)` | `COUNT(*) FILTER (WHERE c)` | `count_if(c)`, `FILTER (WHERE c)` |
 | Truncate to month | `DATE_TRUNC(d, MONTH)` | `DATE_TRUNC('month', d)` | `DATE_TRUNC('month', d)` | `date_trunc('month', d)` | `date_trunc('month', d)` | `date_trunc('month', d)` | `date_trunc('month', d)` |
 | Division by zero without error | `SAFE_DIVIDE(a, b)` | `DIV0(a, b)` returns 0; `DIV0NULL` | `a / NULLIF(b, 0)` | `try_divide(a, b)` | `try(a / b)` | `a / NULLIF(b, 0)` | `a / NULLIF(b, 0)` |
-| Lenient cast | `SAFE_CAST` | `TRY_CAST` (string input only) | Check your version | `try_cast` | `try_cast` | No built-in | `TRY_CAST` |
+| Lenient cast | `SAFE_CAST` | `TRY_CAST` (string input only) | `TRY_CAST` (supported type pairs only) | `try_cast` | `try_cast` | No built-in | `TRY_CAST` |
 | Instant vs. civil time | `TIMESTAMP` is an instant; `DATETIME` is civil | `TIMESTAMP_TZ` / `LTZ` / `NTZ`; plain `TIMESTAMP` maps to `NTZ` by default | `TIMESTAMPTZ` / `TIMESTAMP` | `TIMESTAMP` (session-zone instant) / `TIMESTAMP_NTZ` | `timestamp with time zone` / `timestamp` | `timestamptz` / `timestamp` | `TIMESTAMPTZ` / `TIMESTAMP` |
 | `||` or `CONCAT` with a NULL input | NULL | NULL | NULL | NULL; `concat_ws` skips NULLs | NULL | `||` gives NULL; `concat()` skips NULLs | `||` gives NULL; `concat()` skips NULLs |
 
@@ -280,7 +284,7 @@ Other traps: `DATE_TRUNC` argument order (BigQuery puts the date first); identif
 ## 7. Review checklist
 
 - **P0** — a `DELETE`, `UPDATE`, or `MERGE` whose predicate can touch more than intended; a full-table overwrite in a partitioned load.
-- **P1** — joins without a uniqueness guarantee on the "one" side; `NOT IN` over nullable columns; right-table predicates in the `WHERE` of a `LEFT JOIN`; non-deterministic deduplication; naive timestamps or business dates derived in the wrong zone; incremental logic with no correction window; money in floating point; a semantic change in an "optimization" without proof of equivalence.
+- **P1** — joins without a uniqueness guarantee on the "one" side; `NOT IN` over nullable columns; right-table predicates in the `WHERE` of a `LEFT JOIN`; non-deterministic deduplication; a `MERGE` that deletes or updates without comparing versions; naive timestamps or business dates derived in the wrong zone; incremental logic with no correction window; money in floating point; a semantic change in an "optimization" without proof of equivalence.
 - **P2** — `SELECT *` at boundaries; functions on partition columns; repeated scans of the same large table; `COUNT(DISTINCT)` over wide keys where a deduplicating subquery would do; missing tests for grain and keys.
 - **P3** — formatting, naming, CTE structure.
 

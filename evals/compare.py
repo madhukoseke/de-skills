@@ -15,10 +15,13 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from lab.run import CASES, NAMES, assess
+from lab.run import CASES, assess
 
 CLIENTS = ("codex", "claude")
 ARMS = ("bare", "v6", "v7")
+# Fixed by the published protocol in docs/evaluation.md. Lab cases added later stay out of the study.
+NAMES = ("backfill", "cdc-delete", "fanout", "late-update", "local-day", "missing-orders", "missing-partition",
+         "null-exclusion", "precision", "retry", "schema-drift", "stale-publish")
 BASE = "3c9197b59461354f2249b9120d5226b5a7359324"
 TRIGGERS = sorted(p.parent.name for p in (ROOT / "evals/trigger").glob("*/*/prompt.md"))
 

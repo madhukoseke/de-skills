@@ -7,11 +7,13 @@ import importlib.util
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
@@ -41,6 +43,14 @@ def zstd_available() -> bool:
         return True
     except ImportError:
         return shutil.which("zstd") is not None
+
+
+def zstd_compress(data: bytes) -> bytes:
+    try:
+        import zstandard
+        return zstandard.ZstdCompressor().compress(data)
+    except ImportError:
+        return subprocess.run(["zstd", "-q", "-c"], input=data, stdout=subprocess.PIPE, check=True).stdout
 
 
 class SparkEventLogSummaryTest(unittest.TestCase):
@@ -115,15 +125,58 @@ class SparkEventLogSummaryTest(unittest.TestCase):
     def test_reads_zstd(self) -> None:
         plain = write_jsonl(self.events, self.tmp / "app.json")
         zst_path = self.tmp / "application_1.zstd"
-        try:
-            import zstandard
-
-            zst_path.write_bytes(zstandard.ZstdCompressor().compress(plain.read_bytes()))
-        except ImportError:
-            import subprocess
-
-            subprocess.run(["zstd", "-q", "-o", str(zst_path), str(plain)], check=True)
+        zst_path.write_bytes(zstd_compress(plain.read_bytes()))
         self.assertEqual(self.json_report(zst_path)["application"]["tasks"], TOTAL_TASKS)
+
+    def test_json_that_is_not_an_event_counts_as_malformed(self) -> None:
+        path = write_jsonl(self.events, self.tmp / "app.json")
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write('[1, 2]\nnull\n"text"\n7\n')
+        report = self.json_report(path)
+        self.assertEqual(report["parse"]["malformed_lines"], 4)
+        self.assertEqual(report["application"]["tasks"], TOTAL_TASKS)
+
+    def damaged_reports(self, data: bytes, name: str) -> list[dict]:
+        """Reports for a log cut short and for one with overwritten bytes, near its end."""
+        cut, corrupt = self.tmp / f"cut-{name}", self.tmp / f"corrupt-{name}"
+        cut.write_bytes(data[: len(data) * 3 // 4])
+        middle = len(data) * 3 // 4
+        corrupt.write_bytes(data[:middle] + b"\xff" * 64 + data[middle + 64 :])
+        return [self.json_report(cut), self.json_report(corrupt)]
+
+    def test_damaged_gzip_keeps_what_it_read_and_warns(self) -> None:
+        plain = write_jsonl(self.events, self.tmp / "app.json").read_bytes()
+        for report in self.damaged_reports(gzip.compress(plain), "app.json.gz"):
+            self.assertGreater(report["parse"]["events"], 0)
+            self.assertIn("stopped reading", " ".join(report["parse"]["warnings"]))
+
+    @unittest.skipUnless(zstd_available(), "needs the zstandard package or the zstd CLI")
+    def test_damaged_zstd_keeps_what_it_read_and_warns(self) -> None:
+        # Several frames, as Spark writes when it flushes; every decoder must read past the first.
+        plain = write_jsonl(self.events, self.tmp / "app.json").read_bytes()
+        lines = plain.splitlines(keepends=True)
+        data = b"".join(zstd_compress(b"".join(lines[i : i + 100])) for i in range(0, len(lines), 100))
+        for name, hidden in self.zstd_decoders().items():
+            with self.subTest(decoder=name), mock.patch.dict(sys.modules, hidden):
+                whole = self.tmp / "whole.zstd"
+                whole.write_bytes(data)
+                report = self.json_report(whole)
+                self.assertEqual(report["application"]["tasks"], TOTAL_TASKS)
+                self.assertEqual(report["parse"]["warnings"], [])
+                for report in self.damaged_reports(data, "app.zstd"):
+                    self.assertGreater(report["parse"]["events"], 0)
+                    self.assertIn("stopped reading", " ".join(report["parse"]["warnings"]))
+
+    def zstd_decoders(self) -> dict[str, dict]:
+        """Each decoder this machine has, with the modules to hide so that the script picks it."""
+        decoders: dict[str, dict] = {}
+        if importlib.util.find_spec("compression"):
+            decoders["standard library"] = {}
+        if importlib.util.find_spec("zstandard"):
+            decoders["zstandard package"] = {"compression": None}
+        if shutil.which("zstd"):
+            decoders["zstd program"] = {"compression": None, "zstandard": None}
+        return decoders
 
     def test_reads_rolling_directory_in_numeric_order(self) -> None:
         app_id = "application_1791331200000_0042"

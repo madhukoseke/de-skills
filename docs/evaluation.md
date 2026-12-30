@@ -18,7 +18,9 @@ The tool records the Git revision and stages 216 randomized assignments
 outside the repository. Each client gets twelve tickets with three repetitions
 for each of bare, [v6](https://github.com/madhukoseke/de-skills/tree/3c9197b59461354f2249b9120d5226b5a7359324)
 and candidate v7. The v6 and v7 directories contain installable snapshots.
-No solutions or grading SQL are copied into the tickets.
+No solutions or grading SQL are copied into the tickets. The study keeps its
+original twelve tickets, listed in `evals/compare.py`, so results stay comparable
+as the lab gains cases.
 
 ## Run the comparison
 

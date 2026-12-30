@@ -45,7 +45,7 @@ Last verified: 2026-10-07 — Debezium stable documentation (PostgreSQL and MySQ
 
 **Causes.** Watermark incremental loads never see hard deletes; CDC delete events (`op = "d"`) or tombstones are filtered out or ignored by the merge.
 
-**Fixes.** With CDC, apply deletes explicitly (`WHEN MATCHED AND op = 'd' THEN DELETE`, or a soft-delete flag). Without CDC, reconcile keys periodically: compare the full set of source keys with the target and remove or flag the missing ones.
+**Fixes.** With CDC, apply deletes explicitly, under the same highest-position rule as updates, and keep each deleted key as a tombstone: a hard delete forgets the position, so a late older change brings the row back ([sql.md](sql.md) §4 has the `MERGE`). Without CDC, reconcile keys periodically: compare the full set of source keys with the target and remove or flag the missing ones.
 
 ### Symptom: large text or JSON columns turn into a placeholder string after CDC updates
 
@@ -94,7 +94,7 @@ Last verified: 2026-10-07 — Debezium stable documentation (PostgreSQL and MySQ
 ## 4. Patterns
 
 - **Watermark incremental with lookback** — read `[last_watermark − lookback, now)`, deduplicate by key and version, `MERGE` into the target, then advance the watermark to the maximum version seen. Lookback covers late commits and clock skew.
-- **CDC apply** — per key, keep the change with the highest source position; apply `c`/`u`/`r` as upserts and `d` as deletes; store the last applied position with the data, so restarts resume without gaps or duplicates.
+- **CDC apply** — per key, keep the change with the highest source position, counting the position already stored on the target row; apply `c`/`u`/`r` as upserts and `d` as tombstones; store the last applied position with the data, so restarts resume without gaps or duplicates.
 - **Snapshot → stream handoff** — record the log position at snapshot start; stream from that position; resolve overlap with the "highest position wins" rule. Debezium's incremental snapshots let you re-snapshot tables while streaming continues.
 - **Partition replace** — compute a whole partition (a day, a source file's date) and replace it atomically. The simplest idempotent load for append-only facts.
 - **Reconciliation after every load** — counts per partition between source and target, and periodic key-set comparison for mutable sources (`scripts/dq_sql.py reconcile`).
@@ -106,14 +106,14 @@ Last verified: 2026-10-07 — Debezium stable documentation (PostgreSQL and MySQ
 - Log-based CDC for mutable operational databases where deletes and freshness matter; watermark incremental with lookback otherwise; full extracts only for small or self-correcting tables.
 - Extract from replicas, with capped parallelism and off-peak schedules.
 - Watermarks and connector positions stored transactionally with the data they describe.
-- Explicit delete handling, chosen per table: hard delete, soft delete, or tombstones.
+- Explicit delete handling, chosen per table: tombstones wherever changes can arrive late or be replayed; hard deletes only where order is guaranteed or the whole key set is rebuilt.
 - Contracts at the landing boundary, with quarantine for violations.
 - Freshness and volume checks on every landed table.
 
 ## 6. Review checklist
 
 - **P0** — appends in retried jobs; dropping replication slots or resetting connector offsets without a plan; loads that overwrite whole tables when only partitions changed.
-- **P1** — incremental logic without a correction window; deletes ignored; offset pagination over changing data; watermarks advanced before the load commits; no completion marker for file ingestion.
+- **P1** — incremental logic without a correction window; deletes ignored, or applied without comparing source positions; offset pagination over changing data; watermarks advanced before the load commits; no completion marker for file ingestion.
 - **P2** — no reconciliation; extracts against primaries at peak; no alert on replication lag or retained WAL; no quarantine for malformed records.
 - **P3** — naming of landing paths and staging tables.
 

@@ -1,6 +1,6 @@
 # dbt
 
-Last verified: 2026-10-07 — dbt documentation (incremental models and strategies, microbatch, snapshots, unit tests, model contracts). Check the project's dbt version and engine (dbt Core or the dbt Fusion engine) and the adapter version before relying on a feature; support varies by adapter.
+Last verified: 2026-10-07 — dbt documentation (incremental models and strategies, microbatch, snapshots, unit tests, model contracts); dbt v2 upgrade guide and adapter list checked 2026-12-29. Check whether the project runs dbt v1 or v2, and its adapter, before relying on a feature.
 
 ## Contents
 
@@ -14,6 +14,7 @@ Last verified: 2026-10-07 — dbt documentation (incremental models and strategi
 ## 1. Mental model
 
 - dbt compiles Jinja-templated `SELECT` statements into DDL and DML for the warehouse, in dependency order from `ref()` and `source()`. The warehouse does the work; dbt decides what runs, in which order, and how results are materialized.
+- **Two major versions are in use.** v2, a Rust engine, is what `pip install dbt` gives you. v1 (`dbt-core` plus an adapter package) is still supported and is the choice for platforms v2 has no adapter for. Model language and DAG semantics carry over; v2 validates more at parse time.
 - **Materializations:** `view` (computed at query time), `table` (rebuilt each run), `incremental` (only new or changed rows processed, using `is_incremental()`), `ephemeral` (inlined as a CTE), and materialized views where the adapter supports them.
 - **Incremental strategy** decides how new rows reach the target: `append`, `merge`, `delete+insert`, `insert_overwrite`, or `microbatch`, with support varying by adapter. Without a `unique_key`, most adapters only append — reruns duplicate.
 - **Microbatch** splits processing by an `event_time` column into batches (`batch_size` of hour, day, month, or year); each batch is atomic and can be rebuilt independently, and `lookback` (1 batch by default) reprocesses recent batches for late data.
@@ -56,6 +57,12 @@ Last verified: 2026-10-07 — dbt documentation (incremental models and strategi
 
 **Fixes.** Add `incremental_predicates` to limit the target scan to the affected range, partition or cluster the target on the incremental key, or use `insert_overwrite` or microbatch on partitioned tables so each run replaces only the partitions it computes.
 
+### Symptom: a project breaks, or a value changes, after moving from dbt v1 to v2
+
+**Causes.** v2 rejects at parse time what v1 ignored or reported later: misspelled configs, unexpected YAML keys, undefined variables, macros, and generic tests, and `--models` or `-m` instead of `--select`. An unpinned install can pull in v2 unplanned. Some changes raise no error: seeds may load date-like text as timestamps, and `dbt build` runs every unit test first instead of in lineage order.
+
+**Fixes.** Pin the major version in CI and production. Clear v1's deprecation warnings, run `dbt-autofix`, and on v1.12 try the v2 parser with `--use-v2-parser` before switching. Set `column_types` on seeds that must stay text. Both versions write compatible `v12` manifests, so build into a separate schema with v2, reconcile it against v1's output, then switch job by job.
+
 ### Symptom: a full `dbt run` takes too long
 
 **Fixes.** Measure per-model timing from `run_results.json` and the warehouse; make the heaviest models incremental or materialize their expensive intermediates; build with selectors by domain or layer; in CI, use state-based selection (`state:modified+` with `--state` and deferral to production artifacts) instead of building everything.
@@ -87,6 +94,8 @@ Last verified: 2026-10-07 — dbt documentation (incremental models and strategi
 
 | Fact | Value | Source |
 |---|---|---|
+| dbt v2 packages | `dbt` (recommended) or `dbt-oss` (Apache 2.0); adapters ship with it | dbt v2 upgrade guide (2026-12-29) |
+| dbt v2 adapters | Available: Snowflake, BigQuery, Databricks, Redshift, DuckDB (CLI only); preview: Spark; beta: ClickHouse. Check the current list | dbt supported data platforms (2026-12-29) |
 | Incremental strategies | `append`, `merge`, `delete+insert`, `insert_overwrite`, `microbatch`; support differs per adapter | dbt incremental strategy docs |
 | No `unique_key` | Most adapters behave append-only | dbt incremental models docs |
 | `incremental_predicates` | Limits the scan of the existing table during the merge | dbt incremental models docs |

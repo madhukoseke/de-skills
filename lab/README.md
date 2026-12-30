@@ -30,6 +30,8 @@ The default runner deliberately shows a FAIL for every original model. Its exit 
 | [Backfill](cases/backfill/) | A replacement wipes neighboring partitions |
 | [Null exclusion](cases/null-exclusion/) | A null blocklist entry eliminates an audience |
 | [CDC delete](cases/cdc-delete/) | Replay resurrects a deleted account |
+| [Late delete](cases/late-delete/) | An old delete removes a newer row |
+| [Deleted row revival](cases/deleted-row-revival/) | An old update brings back a deleted row |
 | [Missing partition](cases/missing-partition/) | Empty days vanish from grouped counts |
 | [Precision](cases/precision/) | A floating point cast loses a cent |
 

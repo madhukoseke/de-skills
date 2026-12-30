@@ -2,6 +2,21 @@
 
 The plugin and its core skill share one version number and follow semantic versioning.
 
+## Unreleased
+
+### Fixed
+
+- The recommended incremental `MERGE` lost data when changes arrived late: an older delete could remove a newer row, and an older update could bring back a deleted one. It now compares source versions for deletes too and keeps deleted keys as tombstones. **If you copied the earlier pattern, compare your target with the source.**
+- The Python retry example described the wrong waits. The first retry is immediate, then 2, 4 and 8 seconds.
+- The Spark event-log summary stopped with an error on JSON lines that are not objects, and could read a truncated zstd log without a warning.
+
+### Added
+
+- Failure Lab cases for a late delete and a revived deleted row.
+- Tests that parse every SQL and Python example in the skill and run the patterns in the SQL reference.
+- dbt v2 guidance: which version you have, adapter support, and what changes when moving from v1.
+- Redshift `TRY_CAST` support and the limits of its `MERGE`.
+
 ## 7.0.0-beta.1 — 2026-12-12
 
 The v7 rewrite turns the v6 architect-and-reviewer skill into an everyday staff-engineer companion: it investigates from evidence, ships the smallest safe fix, proves it worked, improves the system that allowed the problem, and teaches the principle.

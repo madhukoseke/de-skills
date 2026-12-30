@@ -58,7 +58,7 @@ from urllib3.util.retry import Retry
 
 retry = Retry(
     total=5,
-    backoff_factor=1.0,            # 1 s, 2 s, 4 s, … between attempts
+    backoff_factor=1.0,            # waits 0 s, 2 s, 4 s, 8 s, …: the first retry is immediate
     backoff_jitter=0.5,            # spread retries from many workers
     status_forcelist=(429, 500, 502, 503, 504),
     allowed_methods=frozenset({"GET"}),   # add POST only for idempotent endpoints

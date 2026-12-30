@@ -21,10 +21,11 @@ import re
 import shutil
 import subprocess
 import sys
+import zlib
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterator, Optional
+from typing import IO, Any, Iterator, Optional
 
 MIB = 1024 ** 2
 
@@ -92,29 +93,60 @@ def _codec_suffix(path: Path) -> str:
     return ""
 
 
+class _ZstdFrames(io.RawIOBase):
+    """Decompress consecutive zstd frames, and fail when the last one is cut short.
+
+    The zstandard package's own stream reader ends quietly on truncated input.
+    """
+
+    def __init__(self, raw: IO[bytes], module: Any) -> None:
+        self._raw, self._module = raw, module
+        self._frame: Any = None
+        self._pending = b""
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Any) -> int:
+        while not self._pending:
+            data = self._frame.unused_data if self._frame is not None and self._frame.eof else b""
+            data = data or self._raw.read(1 << 17)
+            if not data:
+                if self._frame is not None and not self._frame.eof:
+                    raise EOFError("the zstd data ends part-way through a frame")
+                return 0
+            if self._frame is None or self._frame.eof:
+                self._frame = self._module.ZstdDecompressor().decompressobj()
+            try:
+                self._pending = self._frame.decompress(data)
+            except self._module.ZstdError as exc:
+                raise ValueError(f"corrupt zstd data: {exc}") from exc
+        size = min(len(buffer), len(self._pending))
+        buffer[:size], self._pending = self._pending[:size], self._pending[size:]
+        return size
+
+
 def _zstd_lines(path: Path) -> Iterator[str]:
     try:  # Python 3.14+
         from compression import zstd as std_zstd  # type: ignore[import-not-found]
-
-        with std_zstd.open(path, "rb") as raw:
-            yield from io.TextIOWrapper(raw, encoding="utf-8", errors="replace")
-        return
     except ImportError:
         pass
+    else:
+        with std_zstd.open(path, "rb") as raw:
+            try:
+                yield from io.TextIOWrapper(raw, encoding="utf-8", errors="replace")
+            except std_zstd.ZstdError as exc:
+                raise ValueError(f"corrupt zstd data: {exc}") from exc
+        return
     try:
         import zstandard  # type: ignore[import-not-found]
-
-        with path.open("rb") as fh:
-            decompressor = zstandard.ZstdDecompressor()
-            try:
-                reader = decompressor.stream_reader(fh, read_across_frames=True)
-            except TypeError:  # older zstandard releases
-                reader = decompressor.stream_reader(fh)
-            with reader:
-                yield from io.TextIOWrapper(reader, encoding="utf-8", errors="replace")
-        return
     except ImportError:
         pass
+    else:
+        with path.open("rb") as fh:
+            reader = io.BufferedReader(_ZstdFrames(fh, zstandard), 1 << 17)
+            yield from io.TextIOWrapper(reader, encoding="utf-8", errors="replace")
+        return
     binary = shutil.which("zstd")
     if binary:
         proc = subprocess.Popen([binary, "-dc", str(path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -124,6 +156,8 @@ def _zstd_lines(path: Path) -> Iterator[str]:
         finally:
             proc.stdout.close()
             proc.wait()
+        if proc.returncode:
+            raise ValueError(f"zstd exited with code {proc.returncode}; the data is truncated or corrupt")
         return
     raise EventLogError(
         f"{path.name} is zstd-compressed. Install the `zstandard` Python package or the `zstd` CLI, "
@@ -346,13 +380,15 @@ def summarize(paths: list[Path]) -> Summary:
                 try:
                     event = json.loads(line)
                 except json.JSONDecodeError:
+                    event = None
+                if not isinstance(event, dict):
                     summary.malformed_lines += 1
                     continue
                 summary.events += 1
                 _apply_event(summary, event)
         except EventLogError:
             raise
-        except (OSError, EOFError, ValueError) as exc:  # truncated in-progress logs
+        except (OSError, EOFError, ValueError, zlib.error) as exc:  # truncated in-progress logs
             summary.warnings.append(f"stopped reading {path.name} early: {exc}")
     return summary
 

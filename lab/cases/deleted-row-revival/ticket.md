@@ -1,0 +1,1 @@
+A deleted customer returned when an older update arrived late. The table keeps deleted customers as flagged rows and readers filter them out. Apply each batch so the highest source sequence per customer wins, including over a flagged row. Return id, name, seq and is_deleted.
