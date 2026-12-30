@@ -18,8 +18,8 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: python -m pip install -r tests/requirements.txt -r lab/requirements.txt
@@ -27,7 +27,7 @@ jobs:
       - run: python lab/run.py all
       - run: python lab/dbt_demo.py
       - run: python scripts/package_release.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: portable-skill
           path: release-artifacts/
@@ -35,8 +35,8 @@ jobs:
   codex:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm install -g @openai/codex@0.135.0
@@ -45,7 +45,7 @@ jobs:
   plugin:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Claude Code
         run: |
           curl -fsSL https://claude.ai/install.sh | bash -s stable
@@ -65,7 +65,7 @@ jobs:
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Claude Code
         run: |
           curl -fsSL https://claude.ai/install.sh | bash -s stable
@@ -88,7 +88,7 @@ jobs:
           claude plugin eval . --tag build --scaffold --allow-tools Write Edit \
             --model claude-sonnet-5-5 --judge-model claude-sonnet-5-5 -j 3 --trust-plugin --no-publish \
             --threshold 0.8 --max-cost-usd 10 --json evals/results/build.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: eval-results
