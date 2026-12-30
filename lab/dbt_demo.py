@@ -7,24 +7,40 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 import duckdb
 
 LAB = Path(__file__).resolve().parent
 CASE = LAB / "cases/missing-orders"
 ANALYZER = LAB.parent / "skills/data-engineering/scripts/dbt_evidence.py"
+LIMIT_MINUTES = 10
 
 
-def build(project, *, broken=False):
+def dbt_build(project, step):
+    """Run dbt, showing progress: its first start on a machine can take a minute or more."""
     dbt = shutil.which("dbt", path=str(Path(sys.executable).parent)) or shutil.which("dbt")
     if not dbt:
-        raise SystemExit("Install lab/requirements.txt to run the dbt demo.")
+        raise SystemExit("dbt is not installed. Run: python -m pip install -r lab/requirements.txt")
     env = {key: value for key, value in os.environ.items() if not key.startswith("DBT_")}
     env.update(DBT_SEND_ANONYMOUS_USAGE_STATS="false", DBT_USE_COLORS="false")
-    result = subprocess.run([dbt, "build", "--profiles-dir", ".", "--target", "lab"],
-                            cwd=project, env=env, capture_output=True, text=True, timeout=120)
+    print(f"{step} ... ", end="", flush=True)
+    started = time.monotonic()
+    try:
+        result = subprocess.run([dbt, "build", "--profiles-dir", ".", "--target", "lab"], cwd=project, env=env,
+                                capture_output=True, text=True, timeout=LIMIT_MINUTES * 60)
+    except subprocess.TimeoutExpired:
+        raise SystemExit(f"\ndbt did not finish in {LIMIT_MINUTES} minutes. Check that `{dbt} --version` "
+                         "answers, then run this again.") from None
+    print(f"{time.monotonic() - started:.0f}s", flush=True)
+    return result
+
+
+def build(project, step, *, broken=False):
+    result = dbt_build(project, step)
     if result.returncode != int(broken):
-        raise RuntimeError(result.stdout + result.stderr)
+        raise SystemExit(f"dbt build ended with exit code {result.returncode}, expected {int(broken)}.\n"
+                         + result.stdout + result.stderr)
     target = project / "target"
     evidence = json.loads(subprocess.check_output([sys.executable, ANALYZER, target]))
     if broken:
@@ -47,20 +63,21 @@ def build(project, *, broken=False):
 
 
 def main():
+    print("Four dbt builds. The first can take a minute or more while Python loads dbt.", flush=True)
     with tempfile.TemporaryDirectory(prefix="order-lab-") as directory:
         project = Path(directory) / "project"
         shutil.copytree(LAB / "dbt", project, ignore=shutil.ignore_patterns("target", "logs", "*.duckdb*"))
         database = str(project / "lab.duckdb")
         with duckdb.connect(database) as db:
             db.execute((CASE / "setup.sql").read_text())
-        build(project, broken=True)
+        build(project, "1/4 original model, one test should fail", broken=True)
         shutil.copyfile(CASE / "solution.sql", project / "models/fct_orders.sql")
-        fixed = build(project)
-        if build(project) != fixed:
+        fixed = build(project, "2/4 repaired model")
+        if build(project, "3/4 same input again") != fixed:
             raise RuntimeError("Replay changed the result.")
         with duckdb.connect(database) as db:
             db.execute((CASE / "arrival.sql").read_text())
-        build(project)
+        build(project, "4/4 after the late CRM update")
         print("PASS — missing orders restored, replay stable, customer segments refreshed.")
 
 
