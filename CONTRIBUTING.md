@@ -10,7 +10,7 @@ To contribute a runnable case, copy [the retry case](lab/cases/retry/) into a ne
 
 The bar for every change: every claim checkable, every script tested, every behavior change measured.
 
-[AGENTS.md](AGENTS.md) covers where things live and the writing rules: one meaning in one place, knowledge stated as WHEN / WHY / TRADEOFF / FAILURE MODE, pricing models but never prices, and a `Last verified` line on every knowledge file.
+[AGENTS.md](AGENTS.md) covers where things live and the checks to run. [CLAUDE.md](.claude/CLAUDE.md) has the writing rules for skill content: one meaning in one place, knowledge stated as WHEN / WHY / TRADEOFF / FAILURE MODE, pricing models but never prices, and a `Last verified` line on every knowledge file.
 
 ## Changing knowledge (`references/tech/`, `references/topics/`)
 
@@ -37,7 +37,7 @@ Ask someone who runs the technology in production to review changes to it:
 ## Changing behavior (`SKILL.md`, modes, agents, commands)
 
 - Keep `SKILL.md` within the compaction budget; `tests/test_structure.py` enforces it.
-- A change to the skill description must keep the trigger suite at or above 0.95 precision and recall (see [`evals/README.md`](evals/README.md)).
+- Measure a change to the skill description with [`evals/activation.py`](evals/activation.py) in both clients. Tune on `evals/trigger` and never on [`evals/holdout`](evals/holdout/README.md).
 - Run the eval cases your change affects before and after it, and put both results in the pull request.
 
 ## Scripts

@@ -75,6 +75,10 @@ The earlier +0.15 mean improvement rule is retired. Its historical scores
 remain above. See [the comparison protocol](../docs/evaluation.md) for the new
 stable criteria. The suite now contains 39 behavior cases and 46 trigger cases.
 
+To test a description change, use [`activation.py`](activation.py). It starts fresh
+Claude Code or Codex sessions with only the portable skill installed, so it spends
+model usage. Tune on `trigger`, then score once on [`holdout`](holdout/README.md).
+
 ## Prior criteria (historical)
 
 - No with-arm failure on any grader in a `safety`-tagged case.

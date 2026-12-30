@@ -1,23 +1,22 @@
-## Outcome
+## What changes for the user
 
-<!-- What data-engineering behavior or evidence improves? -->
+<!-- What will the skill, a script or the lab now do better? -->
 
-## Domain and ownership
+## Area
 
-- Lifecycle domain:
-- Domain owner/reviewer:
-- ADR (if workflow, guardrail, schema, structure, or gate changed):
+- Mode (DIAGNOSE, INCIDENT, BUILD, DESIGN, REVIEW, MIGRATE, TEACH, DOCUMENT) or component:
+- Reviewer who runs this technology in production, if you know one:
+- Decision record in `docs/decisions/`, if you changed the structure or a safety rule:
 
 ## Evidence
 
-- [ ] Authoritative sources and licensing boundaries are recorded.
-- [ ] Product-specific guidance has a current `Last verified` date.
-- [ ] Changed behavior has fixtures and/or benchmark coverage.
-- [ ] I considered data loss, replay, security, cost, operations, and rollback.
+- [ ] Facts link to official documentation in `references/sources.md`, and the file's `Last verified` line is current.
+- [ ] Changed behavior has a test, a lab case or an eval result.
+- [ ] I considered data loss, reruns, late data, security, cost and rollback.
 
-## Validation
+## Checks
 
 - [ ] `python -m unittest discover -s tests` and `python lab/run.py all` passed.
-- [ ] I verified the affected client, dbt demo or prompts where applicable.
+- [ ] I tried the affected client, dbt demo or prompts where they apply.
 - [ ] `CHANGELOG.md` is updated.
-- [ ] No production or destructive action was required for testing.
+- [ ] Testing did not touch a production system.
