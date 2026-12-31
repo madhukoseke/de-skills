@@ -20,7 +20,7 @@ The plugin and its core skill share one version number and follow semantic versi
 
 ### Changed
 
-- The skill description now tells the client to load it before answering, names the requests it used to miss, and lists nearby work it should skip.
+- The skill description now tells the client to load it before answering, names the requests it used to miss, and lists nearby work it should skip. In Claude Code it loaded in 60 of 60 relevant sessions on new prompts, and in 3 of 60 unrelated ones. [Results](docs/reports/beta-2.md).
 - The dbt demo shows progress and allows for a slow first start. It used to stop with an error after 120 seconds.
 - The README starts with one install command and one table of results, including where the skill showed no benefit.
 - The pilot uses this version.

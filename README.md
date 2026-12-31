@@ -44,10 +44,11 @@ This is a beta. It has not yet shown that it repairs SQL better than the same mo
 | Do the answers hold up? 34 scenarios, scored by a model | 0.98 | 0.88 |
 | Does the repaired SQL pass? 72 trials on 12 lab cases | 72 of 72 | 72 of 72 |
 | How long did those repairs take? | 4% longer in Claude Code, 11% longer in Codex | — |
-| Does it load by itself on a relevant request? | 58% in Claude Code, 74% in Codex | — |
+| Does it load by itself on a relevant request? | 60 of 60 sessions in Claude Code, 45 of 67 in Codex with default settings | — |
 
 - The 34 scenarios ran on a version from before the beta, and Sonnet 5.5 both answered and scored them. The largest gains were in documents, incidents and teaching. [Full results](evals/README.md#results-so-far).
-- The repair and loading figures are for beta.1. Claude Code never opened the skill during its 36 repairs, so its half of that row compares the model with itself. Codex hid the skill's description from the model by default. [Full report](docs/reports/beta-1.md).
+- The repair figures are for beta.1. Claude Code never opened the skill during its 36 repairs, so its half of that row compares the model with itself. [Full report](docs/reports/beta-1.md).
+- The Claude Code loading figure is for this version, on 20 prompts we wrote ourselves and had not tuned on. Codex [hides skill descriptions by default](#use-it-on-a-working-day), so it goes by the name alone. [Full report](docs/reports/beta-2.md).
 - Nobody outside the project has completed the [two-week pilot](docs/pilot.md) yet.
 
 ## Other ways to install

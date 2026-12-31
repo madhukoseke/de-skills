@@ -78,6 +78,7 @@ stable criteria. The suite now contains 39 behavior cases and 46 trigger cases.
 To test a description change, use [`activation.py`](activation.py). It starts fresh
 Claude Code or Codex sessions with only the portable skill installed, so it spends
 model usage. Tune on `trigger`, then score once on [`holdout`](holdout/README.md).
+The current set was scored for [beta.2](../docs/reports/beta-2.md) in Claude Code.
 
 ## Prior criteria (historical)
 
