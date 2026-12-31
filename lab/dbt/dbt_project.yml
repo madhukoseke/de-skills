@@ -1,0 +1,6 @@
+name: order_lab
+version: "1.0.0"
+profile: order_lab
+models:
+  order_lab:
+    +materialized: table

@@ -13,7 +13,7 @@ body:
         - "Asset or schema"
         - "Deterministic utility"
         - "Benchmark or fixture"
-        - "Integration profile"
+        - "Failure Lab scenario"
     validations:
       required: true
   - type: textarea

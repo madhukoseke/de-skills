@@ -1,11 +1,70 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+The plugin and its core skill share one version number and follow semantic versioning.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## 7.0.0-beta.2 — 2026-12-31
 
-## [Unreleased]
+### Fixed
+
+- The recommended incremental `MERGE` lost data when changes arrived late: an older delete could remove a newer row, and an older update could bring back a deleted one. It now compares source versions for deletes too and keeps deleted keys as tombstones. **If you copied the earlier pattern, compare your target with the source.**
+- The Python retry example described the wrong waits. The first retry is immediate, then 2, 4 and 8 seconds.
+- The Spark event-log summary stopped with an error on JSON lines that are not objects, and could read a truncated zstd log without a warning.
+
+### Added
+
+- Failure Lab cases for a late delete and a revived deleted row.
+- Tests that parse every SQL and Python example in the skill and run the patterns in the SQL reference.
+- dbt v2 guidance: which version you have, adapter support, and what changes when moving from v1.
+- Redshift `TRY_CAST` support and the limits of its `MERGE`.
+- `evals/activation.py`, which measures whether a fresh Claude Code or Codex session opens the skill, and 40 held-out prompts to score it on.
+
+### Changed
+
+- The skill description now tells the client to load it before answering, names the requests it used to miss, and lists nearby work it should skip. On new prompts it loaded in 60 of 60 relevant sessions in Claude Code, and in 58 of 60 in Codex with skill descriptions turned on. It also loaded in 3 and 7 of 60 unrelated ones. [Results](docs/reports/beta-2.md).
+- The dbt demo shows progress and allows for a slow first start. It used to stop with an error after 120 seconds.
+- The README starts with one install command and one table of results, including where the skill showed no benefit.
+- The pilot uses this version.
+- The README explains how to make Codex 0.176.0 and later load the skill, since they hide skill descriptions by default. The beta.1 report has a correction: its Codex wording comparison could not measure the wording.
+
+## 7.0.0-beta.1 — 2026-12-12
+
+The v7 rewrite turns the v6 architect-and-reviewer skill into an everyday staff-engineer companion: it investigates from evidence, ships the smallest safe fix, proves it worked, improves the system that allowed the problem, and teaches the principle.
+
+### Added
+
+- A Claude Code plugin that is also a single-plugin marketplace. The core skill stays portable under the Agent Skills specification.
+- Eight modes with playbooks: DIAGNOSE, INCIDENT, BUILD, DESIGN, REVIEW, MIGRATE, TEACH, and DOCUMENT.
+- Knowledge references checked against official documentation and dated:
+  - 17 technology files: Spark, SQL, dbt, orchestration, streaming, storage and table formats, batch ingestion and CDC, Python pipelines, AWS, GCP, Azure, BigQuery, Snowflake, Redshift, Databricks SQL, Trino/Athena, and Postgres.
+  - 8 topic files, 4 review lenses, 32 anti-patterns with "acceptable when" notes, a command-safety catalog, and a sources list.
+- A twelve-case DuckDB Failure Lab and dbt walkthrough with a late CRM delivery, replay checks and a failing reconciliation test.
+- Scoped reconciliation across source and target, direct value comparison, exact decimal totals, and duplicate and null key diagnostics.
+- Eight read-only scripts: a dbt artifact analyzer, a Spark event-log summary, a storage file-layout report, data-quality SQL for nine engines, capacity estimates from 1× to 1000×, an anti-pattern scanner, a project inventory, and an ODCS v3.2.0 contract validator.
+- 17 templates, including an ODCS v3.2.0 data contract validated against the bundled official schema.
+- Six specialist agents: an evidence analyst plus correctness, reliability, performance and cost, security, and adversarial reviewers.
+- Four commands: `/data-engineering:incident`, `/data-engineering:review`, `/data-engineering:health-check`, and `/data-engineering:learn`.
+- An evaluation suite for `claude plugin eval`:
+  - 39 cases across the eight modes, graded on outcomes against a no-plugin baseline.
+  - A 46-query trigger set with a precision and recall gate.
+  - A Spark configuration-key allowlist grader that fails any invented key.
+- Unit and structure tests, and CI that validates the plugin and runs the tests, with evals on manual dispatch.
+
+### Changed
+
+- The v6 workflows map to modes: GUIDE becomes TEACH or DESIGN, OPERATE becomes DIAGNOSE and INCIDENT, and MODERNIZE becomes MIGRATE. Guardrails G001–G008 and principles P001–P006 keep their IDs.
+- `inspect_project.py`, `estimate_capacity.py`, and `validate_contract.py` are rewritten, and the contract template moves to ODCS v3.2.0.
+- The portable description now leads with everyday diagnosis and review. Previous activation scores predate the change and require remeasurement.
+- Benchmark findings tightened three playbooks: an incident now requires an idempotent write even when the data is repaired in place; beginner explanations keep the operating loop out of the answer; and Airflow 3 reviews check that `ds` and `data_interval_start` are the trigger day under the default trigger timetable.
+- References gained facts verified on 2026-11-08: Debezium's TOAST placeholder and `REPLICA IDENTITY FULL`, Pub/Sub replay of acknowledged messages, the Flink Kafka sink committing on checkpoint, and Airflow 3 cron presets.
+
+### Release status
+
+The preview uses offline checks. Stable status awaits the [controlled comparison](docs/evaluation.md) and practitioner pilot. Historical findings follow. The 2026-11-08 benchmark passes the safety gate and the mean-score gate (0.98) but fails mean `Δ` ≥ +0.15 (+0.09) and, by one judge vote, "no mode with a negative mean `Δ`" (build −0.00). See [evals/README.md](evals/README.md).
+
+### Removed
+
+- Provider adapters, dist bundles, the JSON result schema, and the custom benchmark harness. The Agent Skills specification now provides portability, and `claude plugin eval` replaces the harness.
+
 
 ## [6.0.0] - 2026-08-22
 

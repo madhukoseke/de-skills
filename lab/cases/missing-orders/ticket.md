@@ -1,0 +1,1 @@
+Airflow succeeded, but Finance sees 3% fewer orders. Keep one row per order, including customers whose segment is still unknown. Return order_id, amount and segment. Refresh enrichment when the CRM snapshot arrives.

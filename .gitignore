@@ -1,45 +1,30 @@
-# macOS
-.DS_Store
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
 
-# IDE / editor
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
+# Eval and benchmark outputs (regenerate with `claude plugin eval`)
+evals/results/
+*-workspace/
 
-# Agent-specific local config (keep local settings out if they contain secrets)
+# Local Claude Code settings
 .claude/settings.local.json
 
-# Dependencies (if any scripts are added later)
-node_modules/
-__pycache__/
-*.pyc
-.pytest_cache/
-venv/
+# OS / editor
+.DS_Store
+*.swp
 
-# Benchmark-generated artifacts
-tests/benchmark/results/
-tests/benchmark/live_runs/
-release-artifacts/
-
-# Environment and secrets
 .env
 .env.*
-*.key
 *.pem
-*.p12
-
-# Logs
+*.key
+node_modules/
+release-artifacts/
+.lab/
+*.duckdb*
 *.log
-logs/
-
-# Test coverage
-.coverage
-coverage/
-htmlcov/
-
-# Build artifacts
-dist/
-build/
-*.egg-info/
+lab/dbt/target/
+lab/dbt/logs/
+lab/dbt/.user.yml

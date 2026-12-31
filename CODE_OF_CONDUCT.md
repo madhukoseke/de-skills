@@ -36,7 +36,7 @@ This Code of Conduct applies within all project spaces (GitHub Issues, Pull Requ
 
 ## Enforcement
 
-Instances of abusive or otherwise unacceptable behavior may be reported to the project maintainer at `[INSERT EMAIL]`. All reports will be reviewed and investigated promptly and fairly. The maintainer is obligated to maintain confidentiality with regard to the reporter.
+To report abuse, use GitHub’s private Report abuse option on the relevant content. To request private contact with the maintainer, open an issue titled “Private conduct contact requested” without sharing personal details or allegations. All reports will be reviewed and investigated promptly and fairly. The maintainer is obligated to maintain confidentiality with regard to the reporter.
 
 ## Enforcement Guidelines
 

@@ -1,30 +1,54 @@
-# Runbook: {DATA_PRODUCT_OR_PIPELINE}
+# Runbook: {PIPELINE_OR_DATA_PRODUCT}
 
-## Service facts
+## What this system is
 
-- Owner/on-call: {OWNER}
-- Consumers and SLO: {LINKS}
-- Contract/catalog/lineage: {LINKS}
-- Source and output: {IDENTIFIERS}
-- Deploy/code version lookup: {METHOD}
+{One paragraph: purpose, consumers, and what breaks for them when it fails.}
 
-## Triage
+- Owner and on-call: {TEAM, ROTATION, ESCALATION}
+- SLOs: {Freshness, completeness, correctness targets — link}
+- Contract, catalog, lineage: {LINKS}
+- Code and deploy version lookup: {HOW}
 
-1. Confirm consumer impact and affected interval.
-2. Check current publication pointer/commit and stop harmful publication if needed.
-3. Inspect source health, queue/orchestrator state, transformation, quality, and sink.
-4. Correlate deploy/config/schema changes with run and lineage IDs.
+## Dependencies
 
-## Known symptoms
-
-| Symptom | Evidence to collect | Safe mitigation | Escalate to |
+| Dependency | Type (source, sink, service) | Failure symptom here | Owner |
 |---|---|---|---|
-| {Symptom} | {Metrics/log/query} | {Action} | {Owner} |
+| {Source DB} | Source | {Freshness alert, extract failures} | {Team} |
 
-## Recovery and validation
+## Metrics that matter
 
-{Replay/backfill command or workflow, throttles, checkpoints, reconciliation, consumer notification, and rollback.}
+| Metric | Normal range | Where to see it |
+|---|---|---|
+| {Rows loaded per run} | {Band} | {Dashboard} |
 
-## Safety
+## Alerts
 
-{Approval-required actions, exact targets, data repair constraints, credentials, and stop conditions.}
+### {ALERT_NAME}
+
+- **Means:** {What condition fired and the consumer impact}
+- **Likely causes:** {Ranked list}
+- **First checks (read-only):** {Commands, queries, dashboards}
+- **Safe mitigations:** {Reversible actions first; mark anything destructive ⚠️ with its recovery point}
+- **Escalate when:** {Condition and to whom}
+
+## Diagnose
+
+1. Confirm consumer impact and the affected time range.
+2. Find the first failure in the run history and its log.
+3. Check dependencies and recent changes (deploys, schema, configuration).
+
+## Recover
+
+{How to rerun safely — the job is idempotent for its window — and in which order.}
+
+## Replay and backfill
+
+{Command or workflow, concurrency limits, staging and swap steps, reconciliation to run afterwards (`assets/backfill-plan.md` for large ranges).}
+
+## Roll back
+
+{Code rollback, data rollback (snapshot, time travel, partition restore), and how to verify.}
+
+## Escalation
+
+{When to page whom; when to declare an incident.}

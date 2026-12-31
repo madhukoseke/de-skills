@@ -1,30 +1,31 @@
-# Backfill Plan: {DATA_PRODUCT} {INTERVAL}
+# Backfill plan: {DATASET} {DATE_RANGE}
 
 ## Purpose and authority
 
-- Reason/incident/change: {REASON}
-- Owner and approver: {PEOPLE}
-- Exact source/target/interval: {SCOPE}
-- Frozen code/config/contract versions: {VERSIONS}
+- Reason: {Bug fix, late source, new column, incident recovery}
+- Owner / approver: {NAMES}
+- Exact scope: {Source, target, partitions, date range}
+- Pinned versions: {Code, configuration, contract}
 
 ## Capacity and isolation
 
-{Bytes/rows, target duration, required rate, quotas, live workload headroom, batching, throttling, and write isolation.}
+{Rows and bytes, required throughput, quotas, headroom left for daily production runs, concurrency cap, separate pool or warehouse. Use `scripts/estimate_capacity.py --backfill-days … --backfill-hours …`.}
 
 ## Execution
 
-1. Capture baseline counts/aggregates and current publication pointer.
-2. Run one bounded canary interval.
-3. Reconcile and approve expansion.
-4. Process checkpointed batches with stop conditions.
-5. Reconcile complete scope and publish/switch atomically.
+1. Record baseline counts and aggregates for the range, and the current published version.
+2. Run one partition as a canary into a staging table.
+3. Reconcile the canary; get approval to continue.
+4. Process the rest in checkpointed batches with stop conditions.
+5. Reconcile the full range; publish by swapping or replacing partitions atomically.
 
 ## Gates
 
 | Gate | Pass condition | Evidence | Approver |
 |---|---|---|---|
-| Canary | {Condition} | {Artifact} | {Owner} |
+| Canary | {Counts and aggregates match expectations} | {Query output} | {Owner} |
+| Full range | {Condition} | {Evidence} | {Owner} |
 
 ## Rollback and cleanup
 
-{Switchback/restore/forward repair, partial output cleanup, checkpoint retention, consumer notification, and final audit.}
+{How to restore the previous version (snapshot, time travel, swap back), clean up partial output, retain checkpoints, and notify consumers.}

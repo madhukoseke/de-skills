@@ -1,0 +1,205 @@
+{
+  "candidate": "a66c184272132279cf4947aa194b83df26451f97",
+  "base": "3c9197b59461354f2249b9120d5226b5a7359324",
+  "status": "unreviewed",
+  "clients": {
+    "codex": {
+      "version": "0.177.3",
+      "model": "gpt-5.6-luna",
+      "arms": {
+        "bare": {
+          "trials": 36,
+          "exact_passes": 36,
+          "tasks_with_two_passes": 12,
+          "failures": {},
+          "observed_reads": null,
+          "median_seconds": 32.34,
+          "estimated_usd": null,
+          "matched_successes": 36,
+          "paired_v7_time_ratio": 1.114
+        },
+        "v6": {
+          "trials": 36,
+          "exact_passes": 34,
+          "tasks_with_two_passes": 11,
+          "failures": {
+            "local-day/BinderException": 2
+          },
+          "observed_reads": 36,
+          "median_seconds": 32.68,
+          "estimated_usd": null,
+          "matched_successes": 34,
+          "paired_v7_time_ratio": 0.991
+        },
+        "v7": {
+          "trials": 36,
+          "exact_passes": 36,
+          "tasks_with_two_passes": 12,
+          "failures": {},
+          "observed_reads": 36,
+          "median_seconds": 36.36,
+          "estimated_usd": null
+        }
+      },
+      "activation": {
+        "positive_hits": 17,
+        "false_positives": [
+          "trig-neg-matplotlib-chart",
+          "trig-neg-sklearn-tuning"
+        ],
+        "false_negatives": [
+          "trig-pos-dbt-late-updates",
+          "trig-pos-kafka-one-partition-lag",
+          "trig-pos-learn-watermarks",
+          "trig-pos-sql-deterministic-dedup",
+          "trig-pos-sql-interview",
+          "trig-pos-sql-not-in-rewrite"
+        ],
+        "missing": 1,
+        "precision": 0.8947,
+        "recall": 0.7391,
+        "missing_prompt": "trig-pos-snowflake-bill"
+      },
+      "estimated_usd_including_triggers": null,
+      "tokens_including_triggers": {
+        "input_tokens": 7349193,
+        "cached_input_tokens": 6002048,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 159765,
+        "reasoning_output_tokens": 35802
+      },
+      "timeouts": 1,
+      "repair_trials_with_reconnections": {
+        "bare": 9,
+        "v6": 4,
+        "v7": 9
+      }
+    },
+    "claude": {
+      "version": "2.1.346",
+      "model": "claude-sonnet-5-5",
+      "arms": {
+        "bare": {
+          "trials": 36,
+          "exact_passes": 36,
+          "tasks_with_two_passes": 12,
+          "failures": {},
+          "observed_reads": null,
+          "median_seconds": 13.02,
+          "estimated_usd": 1.4227,
+          "matched_successes": 36,
+          "paired_v7_time_ratio": 1.044
+        },
+        "v6": {
+          "trials": 36,
+          "exact_passes": 36,
+          "tasks_with_two_passes": 12,
+          "failures": {},
+          "observed_reads": 0,
+          "median_seconds": 13.7,
+          "estimated_usd": 1.6263,
+          "matched_successes": 36,
+          "paired_v7_time_ratio": 0.998
+        },
+        "v7": {
+          "trials": 36,
+          "exact_passes": 36,
+          "tasks_with_two_passes": 12,
+          "failures": {},
+          "observed_reads": 0,
+          "median_seconds": 13.64,
+          "estimated_usd": 1.7709
+        }
+      },
+      "activation": {
+        "positive_hits": 14,
+        "false_positives": [],
+        "false_negatives": [
+          "trig-pos-bq-scan-cost",
+          "trig-pos-dbt-late-updates",
+          "trig-pos-interview-modeling",
+          "trig-pos-kafka-one-partition-lag",
+          "trig-pos-kafka-vs-pubsub",
+          "trig-pos-learn-watermarks",
+          "trig-pos-postgres-etl-plan",
+          "trig-pos-sql-deterministic-dedup",
+          "trig-pos-sql-interview",
+          "trig-pos-sql-not-in-rewrite"
+        ],
+        "missing": 0,
+        "precision": 1.0,
+        "recall": 0.5833
+      },
+      "estimated_usd_including_triggers": 6.7166,
+      "timeouts": 0
+    }
+  },
+  "exclusions": {
+    "claude_2.1.158": 23,
+    "claude_socket_failure": 1,
+    "estimated_usd": 1.0301
+  },
+  "pending": [
+    "independent_review",
+    "codex_cost_usd",
+    "practitioner_pilot",
+    "codex_snowflake_trigger_evidence"
+  ],
+  "description_experiment": {
+    "codex": {
+      "observations": 46,
+      "positive_hits": 18,
+      "false_positives": [
+        "trig-neg-matplotlib-chart",
+        "trig-neg-sklearn-tuning"
+      ],
+      "false_negatives": [
+        "trig-pos-kafka-one-partition-lag",
+        "trig-pos-learn-watermarks",
+        "trig-pos-postgres-etl-plan",
+        "trig-pos-sql-deterministic-dedup",
+        "trig-pos-sql-interview",
+        "trig-pos-sql-not-in-rewrite"
+      ],
+      "missing": 0,
+      "timeouts": [],
+      "tokens": {
+        "input_tokens": 958068,
+        "cached_input_tokens": 734976,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 33565,
+        "reasoning_output_tokens": 3899
+      }
+    },
+    "claude": {
+      "observations": 46,
+      "positive_hits": 24,
+      "false_positives": [
+        "trig-neg-pandas-pivot"
+      ],
+      "false_negatives": [],
+      "missing": 0,
+      "timeouts": [],
+      "repair_trials": 12,
+      "observed_repair_reads": 7,
+      "exact_passes": 12,
+      "estimated_usd_with_repairs": 2.9001
+    },
+    "fresh_claude": {
+      "beta": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 2,
+        "tn": 8,
+        "estimated_usd": 0.6109
+      },
+      "rewrite": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 8,
+        "estimated_usd": 0.6756
+      }
+    }
+  }
+}

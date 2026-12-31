@@ -1,0 +1,1 @@
+Customer 1 closed an account and reopened it, then vanished after a delayed delete event arrived. Apply the batch so the highest source sequence per customer wins, whether it is stored already or incoming. Publish active customers only. Return id, name and seq.

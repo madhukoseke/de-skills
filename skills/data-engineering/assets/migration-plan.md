@@ -1,34 +1,51 @@
-# Migration Plan: {CURRENT} to {TARGET}
+# Migration plan: {CURRENT} → {TARGET}
+
+- Owner: {NAME} · Approvers: {NAMES} · Target completion: {DATE}
 
 ## Outcomes and non-goals
 
-{Business/engineering outcomes, success measures, and deliberate exclusions.}
+{Why migrate (cost, scale, end of support), how success is measured, and what is deliberately out of scope.}
 
-## Current and target state
+## Inventory summary
 
-| Capability | Current evidence | Target | Gap/risk |
-|---|---|---|---|
-| {Contract/SLO/etc.} | {Fact} | {Target} | {Gap} |
+| Object type | Count | Used (last 90 days) | To migrate | To retire | Notes |
+|---|---|---|---|---|---|
+| Tables / views | | | | | |
+| Jobs / schedules | | | | | |
+| Stored procedures / UDFs | | | | | |
+| Reports / extracts / consumers | | | | | |
 
-## Compatibility and data movement
+## Method
 
-{Contracts, identity/key mapping, historical scope, schema/semantic conversion, security, and consumer changes.}
+DISCOVER → INVENTORY → CLASSIFY → DESIGN → PILOT → VALIDATE → MIGRATE → RECONCILE → CUTOVER → OBSERVE → DECOMMISSION
 
-## Phases
+## Waves
 
-1. Representative vertical pilot
-2. Historical load and controlled catch-up
-3. Shadow/dual-run with independent reconciliation
-4. Consumer cohorts and canary cutover
-5. Stability window and source freeze
-6. Retirement, archival, access removal, and cost shutdown
+| Wave | Scope | Dependencies | Pilot or production | Dates |
+|---|---|---|---|---|
+| 1 | {Representative vertical slice} | | Pilot | |
 
-## Gates and rollback
+## Reconciliation gates
 
-| Phase | Entry | Exit/reconciliation | Rollback trigger/action |
-|---|---|---|---|
-| {Phase} | {Condition} | {Condition} | {Action} |
+| Check | Method | Pass condition |
+|---|---|---|
+| Row counts | Per table and per business date | Exact |
+| Aggregates | Sums of key measures; min/max dates; distinct keys | Exact (or documented tolerance for floats) |
+| Row-level | Normalized row hashes per key; missing keys on either side | Zero unexplained differences |
+| Consumer outputs | Key reports compared side by side | Signed off by consumer owners |
 
-## Ownership
+`scripts/dq_sql.py reconcile` prints the SQL for both dialects. Normalize types, time zones, and NULL versus empty strings before comparing.
 
-{Producer, platform, security, consumer owners, communication, support, and final decommission approver.}
+## Cutover and rollback per wave
+
+| Wave | Cutover steps | Rollback trigger | Rollback steps | Data written only to target that must be replayed back |
+|---|---|---|---|---|
+| | | | | |
+
+## Observation window and decommission criteria
+
+{How long both systems stay available, what is monitored, and the conditions to retire the source (`assets/decommission-plan.md`).}
+
+## Risks and owners
+
+{Top risks, mitigation, owner.}

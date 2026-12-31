@@ -1,0 +1,41 @@
+name: Bring a broken pipeline
+description: Share a small, synthetic failure for the lab.
+title: "[Lab] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Use fabricated data and names. Omit credentials, production logs, customer details and private URLs. Report security concerns privately.
+  - type: textarea
+    id: impact
+    attributes:
+      label: What did a consumer see, and what should have happened?
+      placeholder: The daily rollup showed 970 orders instead of 1,000 after a green run.
+    validations:
+      required: true
+  - type: input
+    id: stack
+    attributes:
+      label: Engine and versions
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal synthetic input and failing code
+      description: Include the rows, processing window, grain, retry behavior or changed schema that triggers the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: How can we verify a fix?
+      description: Give the expected keys, values and result on a second run.
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Publication
+      options:
+        - label: This example is synthetic and can be shared publicly.
+          required: true
+        - label: I would like credit by GitHub handle in the release notes.

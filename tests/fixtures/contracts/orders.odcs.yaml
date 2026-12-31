@@ -1,0 +1,58 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: 4f1c2e0a-7b9d-4c8e-9a51-2d6f3b8e1c07
+name: orders_daily
+version: 1.0.0
+status: active
+domain: commerce
+dataProduct: orders
+description:
+  purpose: Daily order facts for finance and operations reporting.
+  limitations: Excludes test accounts; amounts are pre-tax.
+  usage: Revenue and order-volume reporting.
+schema:
+  - name: orders_daily
+    physicalName: analytics.orders_daily
+    physicalType: table
+    description: One row per order, partitioned by order_date.
+    dataGranularityDescription: One row per order_id.
+    properties:
+      - name: order_id
+        logicalType: string
+        physicalType: STRING
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        unique: true
+        description: Order identifier from the commerce platform.
+        classification: internal
+        quality:
+          - metric: nullValues
+            mustBe: 0
+            dimension: completeness
+            severity: error
+      - name: order_date
+        logicalType: date
+        physicalType: DATE
+        required: true
+        description: Business date of the order in America/New_York.
+        classification: internal
+      - name: amount
+        logicalType: number
+        physicalType: NUMERIC(18,2)
+        required: true
+        description: Order amount in USD before tax.
+        classification: confidential
+team:
+  name: commerce-data
+  members:
+    - username: commerce-oncall
+      role: Owner
+support:
+  - channel: "#commerce-data"
+    tool: slack
+slaProperties:
+  - property: latency
+    value: 2
+    unit: h
+    element: orders_daily.order_date
