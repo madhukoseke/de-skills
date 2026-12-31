@@ -19,11 +19,19 @@ prompts, on an earlier Claude Code version.
 
 ## Codex
 
+| Setting and prompts | Relevant sessions that loaded it | Unrelated sessions that loaded it |
+| --- | ---: | ---: |
+| Default setting, old prompts, three runs with different wordings | 45 of 67 | 4 of 55 |
+| Descriptions turned on, 40 new prompts, scored once, three runs each | 58 of 60 | 7 of 60 |
+
 By default, Codex 0.176.0 and later [show the model only a skill's name and
-location](https://learn.chatgpt.com/docs/build-skills.md). The description has no effect there. Three runs
-on the old prompts, each with a different description, loaded the skill in 45 of 67
-relevant sessions (67%) and 4 of 55 unrelated ones. The README explains how to turn
-descriptions on. We have not measured Codex with that setting yet.
+location](https://learn.chatgpt.com/docs/build-skills.md), so the wording has no effect there. The
+[README](../../README.md#use-it-on-a-working-day) explains how to turn descriptions on. The two rows
+use different prompts, so the gap between them is not an exact measure of the setting.
+
+Both misses came from one request for a postmortem. The false loads came from three
+prompts about application databases: the login index (3 of 3), a slow MongoDB comment
+feed (2 of 3) and SQL injection in an Express route (2 of 3).
 
 ## How to read this
 
@@ -36,6 +44,6 @@ descriptions on. We have not measured Codex with that setting yet.
   many skills may behave differently.
 - Claude Code 2.1.351 used `claude-sonnet-5-5`. Its 166 sessions cost about $8.15, as
   estimated by the client. Codex 0.177.4 used `gpt-5.6-luna` at low effort, and the
-  earliest of its three runs used 0.177.3. Six Codex prompts have no result because
+  earliest of its default runs used 0.177.3. Six Codex prompts have no result because
   sessions timed out or a run stopped early, and they are left out of the counts. The
-  last run used only the 12 unrelated prompts closest to data work.
+  last default run used only the 12 unrelated prompts closest to data work.
