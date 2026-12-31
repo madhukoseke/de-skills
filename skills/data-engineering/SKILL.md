@@ -1,16 +1,18 @@
 ---
 name: data-engineering
 description: >-
-  Use this skill BEFORE answering any data engineering or analytics SQL request,
-  including short, familiar or urgent questions, concept explanations and interview
-  practice. It covers SQL with wrong, missing or duplicate rows (joins, NULLs,
-  deduplication, window functions, dates); dbt models, tests and snapshots; Airflow and
-  other schedulers; Spark; Kafka, Flink and streaming ideas such as watermarks and
-  consumer lag; warehouses and lakehouses (Snowflake, BigQuery, Redshift, Databricks,
-  Trino, Iceberg, Delta); ingestion, CDC, backfills, migrations, data contracts, data
-  quality, cost, architecture, incidents and postmortems. Skip application code and its
-  database queries (Django, Rails, ORMs, user tables), spreadsheets, charts, pandas
-  reshaping, machine learning, statistics and DevOps.
+  Open this skill BEFORE replying to any question about SQL, data pipelines,
+  streaming or warehouses, even when you already know the answer and no files are
+  involved. Use it for a SQL query, rewrite, EXPLAIN plan or result that may be wrong
+  (duplicates, ROW_NUMBER ties, NULLs, NOT IN versus joins, dates); a pasted error or
+  stack trace from Spark, Airflow, dbt or Trino; Kafka consumer lag and replay; dbt
+  models; slow or costly BigQuery, Snowflake, Redshift, Databricks or Postgres jobs;
+  Iceberg and Delta tables; ingestion, CDC, backfills, migrations, data contracts, data
+  quality and incidents; choosing tools and designing platforms; and teaching, such as
+  explaining watermarks or data modeling, or a quiz for a data interview. Do not use it
+  for application code and the queries behind app pages (Django, Rails, ORMs, user
+  tables), spreadsheets, charts, pandas reshaping, machine learning, statistics or
+  DevOps.
 license: Apache-2.0
 metadata:
   version: "7.0.0-beta.2"

@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "data-engineering"
 MODELS = {"claude": "claude-sonnet-5-5", "codex": "gpt-5.6-luna"}
+SESSION_CAP = {"claude": 0.45, "codex": 0.0}
 KEEP_ENV = {"PATH", "HOME", "LANG", "TMPDIR", "USER", "LOGNAME", "SHELL", "TERM", "CODEX_HOME"}
 
 
@@ -68,7 +69,7 @@ def command(client: str, model: str, binary: str) -> list[str]:
         return [binary, "--print", "--model", model, "--output-format", "stream-json", "--verbose",
                 "--no-session-persistence", "--setting-sources", "project", "--strict-mcp-config",
                 "--permission-mode", "dontAsk", "--tools", "Read,Glob,Grep,Skill",
-                "--allowedTools", "Read,Glob,Grep,Skill", "--max-budget-usd", "0.45",
+                "--allowedTools", "Read,Glob,Grep,Skill", "--max-budget-usd", str(SESSION_CAP["claude"]),
                 "--settings", '{"autoMemoryEnabled":false,"disableAllHooks":true}']
     own = [p for home in (".agents", ".codex") for p in Path.home().glob(f"{home}/skills/*/SKILL.md")]
     hidden = ",".join(f"{{path={json.dumps(str(p))},enabled=false}}" for p in own)
@@ -80,31 +81,47 @@ def command(client: str, model: str, binary: str) -> list[str]:
     return args + ["-"]
 
 
-def probe(client: str, model: str, prompt: str, binary: str) -> dict:
-    with tempfile.TemporaryDirectory(prefix="activation-") as folder:
+def probe(client: str, model: str, prompt: str, binary: str, limit: float = 180) -> dict:
+    events, late = [], threading.Event()
+    with tempfile.TemporaryDirectory(prefix="activation-") as folder, tempfile.TemporaryFile("w+") as errors:
         home = ".agents" if client == "codex" else ".claude"
         shutil.copytree(SKILL, Path(folder) / home / "skills" / "data-engineering",
                         ignore=shutil.ignore_patterns("__pycache__"))
         env = {k: v for k, v in os.environ.items() if k in KEEP_ENV}
-        try:
-            done = subprocess.run(command(client, model, binary), input=prompt, cwd=folder, env=env, timeout=180,
-                                  capture_output=True, text=True)
-        except subprocess.TimeoutExpired:
-            return {"loaded": None, "error": "timed out", "usd": None}
-    events = []
-    for line in done.stdout.splitlines():
-        try:
-            events.append(json.loads(line))
-        except ValueError:
-            continue
+        with subprocess.Popen(command(client, model, binary), cwd=folder, env=env, text=True, stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, stderr=errors) as session:
+            assert session.stdin is not None and session.stdout is not None
+            timer = threading.Timer(limit, lambda: (late.set(), session.kill()))
+            timer.start()
+            try:
+                session.stdin.write(prompt)
+                session.stdin.close()
+                for line in session.stdout:
+                    try:
+                        events.append(json.loads(line))
+                    except ValueError:
+                        continue
+                    # The answer is known once the skill is open. Claude reports its cost only at the end,
+                    # and the spending cap needs that, so only Codex sessions stop here.
+                    if client == "codex" and loaded(client, events):
+                        session.kill()
+                        break
+            finally:
+                timer.cancel()
+        errors.seek(0)
+        detail = errors.read().strip()[-300:]
     usd = next((e["total_cost_usd"] for e in events if "total_cost_usd" in e), None)
     start = next((e for e in events if e.get("subtype") == "init"), {})
     if client == "claude" and "data-engineering" not in start.get("skills", []):
         return {"loaded": None, "error": "the client did not list the skill", "usd": usd}
-    if done.returncode:
-        detail = (done.stderr or done.stdout).strip()[-300:]
-        return {"loaded": None, "error": f"exit {done.returncode}: {detail}", "usd": usd}
-    return {"loaded": loaded(client, events), "error": None, "usd": usd}
+    if loaded(client, events):  # still true when the session was cut short afterwards
+        return {"loaded": True, "error": None, "usd": usd}
+    if late.is_set():
+        return {"loaded": None, "error": "timed out", "usd": usd}
+    if session.returncode:
+        said = next((str(e["result"]) for e in events if e.get("is_error") and e.get("result")), "")
+        return {"loaded": None, "error": f"exit {session.returncode}: {(said or detail)[:300]}", "usd": usd}
+    return {"loaded": False, "error": None, "usd": usd}
 
 
 def run(args: argparse.Namespace) -> int:
@@ -124,7 +141,8 @@ def run(args: argparse.Namespace) -> int:
     if saved.exists() and json.loads(saved.read_text()) != header:
         raise SystemExit(f"{folder} holds a different client, model or description. Use another --label.")
     saved.write_text(json.dumps(header, indent=2) + "\n")
-    jobs = [(name, text, n) for n in range(1, args.runs + 1) for name, text in prompts(args.prompts).items()
+    chosen = {k: v for k, v in prompts(args.prompts).items() if not args.only or re.search(args.only, k)}
+    jobs = [(name, text, n) for n in range(1, args.runs + 1) for name, text in chosen.items()
             if not (folder / f"{name}.{n}.json").exists()]
     spent, failures, lock = 0.0, 0, threading.Lock()
 
@@ -136,7 +154,8 @@ def run(args: argparse.Namespace) -> int:
                 return
         result = probe(args.client, model, text, binary)
         with lock:
-            spent += result["usd"] or 0
+            # A session that ended without a cost counts as the most it was allowed to spend.
+            spent += result["usd"] if result["usd"] is not None else SESSION_CAP[args.client]
             failures += result["loaded"] is None
             suffix = "json" if result["loaded"] is not None else "failed"
             (folder / f"{name}.{number}.{suffix}").write_text(json.dumps(result) + "\n")
@@ -184,7 +203,8 @@ def main(argv: list[str] | None = None) -> int:
     go.add_argument("--model")
     go.add_argument("--binary", help="path to the client, when the one on PATH is too old")
     go.add_argument("--runs", type=int, default=1)
-    go.add_argument("--jobs", type=int, default=3)
+    go.add_argument("--jobs", type=int, default=1, help="sessions at once (default: 1; more can time out)")
+    go.add_argument("--only", help="run only prompts whose name matches this pattern")
     go.add_argument("--max-usd", type=float, help="start no new probe after this estimated spend (Claude only)")
     go.set_defaults(call=run)
     show = actions.add_parser("report", help="summarize saved results")

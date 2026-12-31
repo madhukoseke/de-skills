@@ -1,6 +1,12 @@
-"""Offline tests for evals/activation.py. No client is started."""
+"""Offline tests for evals/activation.py. A small stand-in script plays the client."""
 
+import json
+import sys
+import tempfile
+import time
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from evals import activation
 
@@ -29,6 +35,37 @@ class LoadedTest(unittest.TestCase):
         self.assertTrue(activation.loaded("codex", codex(read, "---\nname: data-engineering\n")))
         self.assertFalse(activation.loaded("codex", codex(read, "No such file", 1)))
         self.assertFalse(activation.loaded("codex", codex("ls", "name: data-engineering")))
+
+
+class ProbeTest(unittest.TestCase):
+    def play(self, client, events, *, hang=False, code=0, limit=20):
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "client.py"
+            script.write_text("import sys,time\nsys.stdin.read()\n"
+                              + "".join(f"print({json.dumps(json.dumps(e))},flush=True)\n" for e in events)
+                              + ("time.sleep(60)\n" if hang else "") + f"sys.exit({code})\n")
+            with mock.patch.object(activation, "command", return_value=[sys.executable, str(script)]):
+                started = time.monotonic()
+                result = activation.probe(client, "m", "question", "unused", limit)
+        self.assertLess(time.monotonic() - started, 30)
+        return result
+
+    def test_a_load_counts_even_when_the_session_never_finishes(self):
+        read = codex("cat .agents/skills/data-engineering/SKILL.md", "name: data-engineering")
+        self.assertIs(self.play("codex", read, hang=True)["loaded"], True)
+        listed = [{"subtype": "init", "skills": ["data-engineering"]}]
+        opened = listed + claude("Skill", {"skill": "data-engineering"})
+        self.assertIs(self.play("claude", opened, hang=True, limit=2)["loaded"], True)
+
+    def test_an_unfinished_session_without_a_load_is_unknown(self):
+        self.assertEqual(self.play("codex", [], hang=True, limit=1), {"loaded": None, "error": "timed out", "usd": None})
+        self.assertIsNone(self.play("codex", [], code=1)["loaded"])
+        self.assertIs(self.play("codex", [])["loaded"], False)
+
+    def test_claude_reports_its_own_error(self):
+        events = [{"subtype": "init", "skills": ["data-engineering"]},
+                  {"type": "result", "is_error": True, "result": "Sign in again", "total_cost_usd": 0}]
+        self.assertIn("Sign in again", self.play("claude", events, code=1)["error"])
 
 
 class SummaryTest(unittest.TestCase):
