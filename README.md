@@ -47,7 +47,7 @@ This is a beta. It has not yet shown that it repairs SQL better than the same mo
 | Does it load by itself on a relevant request? | 58% in Claude Code, 74% in Codex | — |
 
 - The 34 scenarios ran on a version from before the beta, and Sonnet 5.5 both answered and scored them. The largest gains were in documents, incidents and teaching. [Full results](evals/README.md#results-so-far).
-- The repair and loading figures are for beta.1. Claude Code never opened the skill during its 36 repairs, so its half of that row compares the model with itself. [Full report](docs/reports/beta-1.md).
+- The repair and loading figures are for beta.1. Claude Code never opened the skill during its 36 repairs, so its half of that row compares the model with itself. Codex hid the skill's description from the model by default. [Full report](docs/reports/beta-1.md).
 - Nobody outside the project has completed the [two-week pilot](docs/pilot.md) yet.
 
 ## Other ways to install
@@ -66,6 +66,13 @@ For the Claude Code plugin, which adds reviewer agents and four explicit command
 ## Use it on a working day
 
 If the skill does not load by itself, name it. Start with `$data-engineering` in Codex or `/data-engineering` in Claude Code for a standalone install.
+
+**In Codex, name it every time or change one setting.** Since version 0.176.0, Codex tells the model only a skill's name, so it often misses SQL, Kafka or Spark questions. To [show descriptions again](https://learn.chatgpt.com/docs/build-skills.md), add this to `~/.codex/config.toml` and restart Codex. It applies to all your skills.
+
+```toml
+[features]
+omit_skill_descriptions = false
+```
 
 | Task | Try this |
 | --- | --- |

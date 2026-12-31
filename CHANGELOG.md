@@ -24,6 +24,7 @@ The plugin and its core skill share one version number and follow semantic versi
 - The dbt demo shows progress and allows for a slow first start. It used to stop with an error after 120 seconds.
 - The README starts with one install command and one table of results, including where the skill showed no benefit.
 - The pilot uses this version.
+- The README explains how to make Codex 0.176.0 and later load the skill, since they hide skill descriptions by default. The beta.1 report has a correction: its Codex wording comparison could not measure the wording.
 
 ## 7.0.0-beta.1 — 2026-12-12
 

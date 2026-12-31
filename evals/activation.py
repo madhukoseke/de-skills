@@ -63,7 +63,7 @@ def loaded(client: str, events: list[dict]) -> bool:
     return False
 
 
-def command(client: str, model: str, binary: str) -> list[str]:
+def command(client: str, model: str, binary: str, descriptions: bool = False) -> list[str]:
     if client == "claude":
         # Project settings only: the user's own skills, hooks, memory and connectors stay out.
         return [binary, "--print", "--model", model, "--output-format", "stream-json", "--verbose",
@@ -78,17 +78,18 @@ def command(client: str, model: str, binary: str) -> list[str]:
             "-c", 'web_search="disabled"', "-c", "project_doc_max_bytes=0", "-c", f"skills.config=[{hidden}]"]
     for feature in ("plugins", "apps", "hooks", "multi_agent", "memories"):
         args += ["--disable", feature]
-    return args + ["-"]
+    # Since 0.176.0 Codex gives the model only skill names and paths unless this feature is off.
+    return args + (["--disable", "omit_skill_descriptions"] if descriptions else []) + ["-"]
 
 
-def probe(client: str, model: str, prompt: str, binary: str, limit: float = 180) -> dict:
+def probe(client: str, model: str, prompt: str, binary: str, limit: float = 180, descriptions: bool = False) -> dict:
     events, late = [], threading.Event()
     with tempfile.TemporaryDirectory(prefix="activation-") as folder, tempfile.TemporaryFile("w+") as errors:
         home = ".agents" if client == "codex" else ".claude"
         shutil.copytree(SKILL, Path(folder) / home / "skills" / "data-engineering",
                         ignore=shutil.ignore_patterns("__pycache__"))
         env = {k: v for k, v in os.environ.items() if k in KEEP_ENV}
-        with subprocess.Popen(command(client, model, binary), cwd=folder, env=env, text=True, stdin=subprocess.PIPE,
+        with subprocess.Popen(command(client, model, binary, descriptions), cwd=folder, env=env, text=True, stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, stderr=errors) as session:
             assert session.stdin is not None and session.stdout is not None
             timer = threading.Timer(limit, lambda: (late.set(), session.kill()))
@@ -137,6 +138,8 @@ def run(args: argparse.Namespace) -> int:
     folder.mkdir(exist_ok=True)
     header = {"client": args.client, "version": version, "model": model, "prompts": args.prompts,
               "description": " ".join(description[1].split())}
+    if args.client == "codex":
+        header["skill_descriptions"] = "turned on" if args.codex_descriptions else "client default"
     saved = folder / "run.json"
     if saved.exists() and json.loads(saved.read_text()) != header:
         raise SystemExit(f"{folder} holds a different client, model or description. Use another --label.")
@@ -152,7 +155,7 @@ def run(args: argparse.Namespace) -> int:
         with lock:
             if failures >= 3 or (args.max_usd is not None and spent >= args.max_usd):
                 return
-        result = probe(args.client, model, text, binary)
+        result = probe(args.client, model, text, binary, descriptions=args.codex_descriptions)
         with lock:
             # A session that ended without a cost counts as the most it was allowed to spend.
             spent += result["usd"] if result["usd"] is not None else SESSION_CAP[args.client]
@@ -204,6 +207,8 @@ def main(argv: list[str] | None = None) -> int:
     go.add_argument("--binary", help="path to the client, when the one on PATH is too old")
     go.add_argument("--runs", type=int, default=1)
     go.add_argument("--jobs", type=int, default=1, help="sessions at once (default: 1; more can time out)")
+    go.add_argument("--codex-descriptions", action="store_true",
+                    help="show skill descriptions to the model, which Codex 0.176.0 and later hide by default")
     go.add_argument("--only", help="run only prompts whose name matches this pattern")
     go.add_argument("--max-usd", type=float, help="start no new probe after this estimated spend (Claude only)")
     go.set_defaults(call=run)

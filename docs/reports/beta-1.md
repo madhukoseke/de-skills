@@ -58,6 +58,12 @@ as available on every v7 repair yet never called or read it in those trials.
 | Claude Code, revision | 24/24 | 1/22 | 0 | 96.0% | 100.0% |
 | Codex, revision | 18/24 | 2/22 | 0 | 90.0% | 75.0% |
 
+> **Correction, December 31, 2026.** The Codex rows do not measure the
+> description. Since 0.176.0, Codex [shows the model only a skill's name and
+> location](https://learn.chatgpt.com/docs/build-skills.md) by default. This study used
+> 0.177.3 with that default, so both Codex rows gave the model the same information and
+> the difference between them is noise. The Claude Code rows are not affected.
+
 ### A follow-up experiment
 
 After seeing the Claude misses, we changed only the portable description
@@ -83,7 +89,7 @@ These examples were written by the same evaluator. They are a small follow-up,
 with no independent validation.
 
 The rewrite still loaded on unrelated prompts in Codex and missed the
-95% precision target. We kept the published beta package unchanged.
+95% precision target. The correction above explains why it could not help there. We kept the published beta package unchanged.
 
 ## Conditions and limits
 

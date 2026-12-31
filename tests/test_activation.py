@@ -37,6 +37,13 @@ class LoadedTest(unittest.TestCase):
         self.assertFalse(activation.loaded("codex", codex("ls", "name: data-engineering")))
 
 
+class CommandTest(unittest.TestCase):
+    def test_codex_descriptions_are_shown_only_on_request(self):
+        self.assertNotIn("omit_skill_descriptions", activation.command("codex", "m", "codex"))
+        shown = activation.command("codex", "m", "codex", descriptions=True)
+        self.assertEqual(shown[-3:], ["--disable", "omit_skill_descriptions", "-"])
+
+
 class ProbeTest(unittest.TestCase):
     def play(self, client, events, *, hang=False, code=0, limit=20):
         with tempfile.TemporaryDirectory() as folder:
